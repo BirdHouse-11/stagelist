@@ -1,0 +1,3636 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StageList" />
+  <meta name="application-name" content="StageList" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>StageList – Pódiový setlist</title>
+
+  <!-- Inline SVG App Icon (StageList: Dark Charcoal #0E1116, Cyan Play #06B6D4, Yellow/White/Slate Tracks) -->
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%230E1116'/%3E%3Cdefs%3E%3Cfilter id='glowCyan' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='12' result='blur'/%3E%3CfeMerge%3E%3CfeMergeNode in='blur'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3Cfilter id='glowYellow' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='10' result='blur'/%3E%3CfeMerge%3E%3CfeMergeNode in='blur'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M104 176 C104 162 119 154 131 161 L222 241 C232 249 232 263 222 271 L131 351 C119 358 104 350 104 336 Z' fill='%2306B6D4' filter='url(%23glowCyan)'/%3E%3Crect x='258' y='172' width='152' height='36' rx='12' fill='%23FACC15' filter='url(%23glowYellow)'/%3E%3Crect x='258' y='238' width='152' height='36' rx='12' fill='%23F8FAFC'/%3E%3Crect x='258' y='304' width='152' height='36' rx='12' fill='%2364748B'/%3E%3C/svg%3E" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%230E1116'/%3E%3Cpath d='M104 176 C104 162 119 154 131 161 L222 241 C232 249 232 263 222 271 L131 351 C119 358 104 350 104 336 Z' fill='%2306B6D4'/%3E%3Crect x='258' y='172' width='152' height='36' rx='12' fill='%23FACC15'/%3E%3Crect x='258' y='238' width='152' height='36' rx='12' fill='%23F8FAFC'/%3E%3Crect x='258' y='304' width='152' height='36' rx='12' fill='%2364748B'/%3E%3C/svg%3E" />
+  <link id="pwa-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22StageList%22%2C%22short_name%22%3A%22StageList%22%2C%22description%22%3A%22P%C3%B3diov%C3%BD%20setlist%20a%20synchronizace%20pro%20kapelu%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230A0A0A%22%2C%22theme_color%22%3A%22%230A0A0A%22%2C%22orientation%22%3A%22portrait%22%7D" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            stage: {
+              bg: '#0A0A0A',
+              card: '#141414',
+              elevated: '#1C1C1E',
+              border: '#27272A',
+              yellow: '#FACC15',
+              cyan: '#06B6D4',
+              green: '#22C55E',
+              red: '#EF4444'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --header-height: 56px;
+      --nav-height: 64px;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0A0A0A;
+      color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100dvh;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Prevent iOS Safari auto-zoom on input focus */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    .app-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
+    }
+
+    #app-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(10, 10, 10, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #27272A;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    #bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(14, 17, 22, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid #27272A;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .sticky-search-bar {
+      position: sticky;
+      top: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+      z-index: 30;
+      background: rgba(10, 10, 10, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .btn-touch {
+      min-height: 48px;
+      touch-action: manipulation;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0A0A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272A;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-stage-bg text-slate-100 select-none">
+
+  <!-- TOP MINIMALIST HEADER (Varianta B) -->
+  <header id="app-header">
+    <div class="max-w-2xl mx-auto px-3.5 h-14 flex items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 id="header-event-title" class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">
+            StageList
+          </h1>
+          <span id="sync-status-dot" title="Stav synchronizace" class="w-2.5 h-2.5 rounded-full bg-zinc-500 shrink-0"></span>
+        </div>
+        <div id="header-band-subtitle" class="hidden text-[11px] font-medium text-cyan-400 truncate leading-tight mt-0.5"></div>
+      </div>
+
+      <!-- Compact Role Switcher -->
+      <div class="shrink-0 flex items-center gap-1.5">
+        <button id="role-pill-btn" onclick="openRoleSwitcherModal()" class="h-9 px-3 rounded-full bg-stage-elevated border border-stage-border active:scale-95 transition flex items-center gap-1.5 text-xs font-bold text-slate-100">
+          <span id="role-pill-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="role-pill-label">Hráč</span>
+          <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main id="main-container" class="app-shell max-w-2xl mx-auto w-full px-3.5 pt-3">
+    <!-- Toast Banner -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- TAB 1: PÓDIUM (LIVE) -->
+    <section id="tab-stage" class="space-y-3"></section>
+
+    <!-- TAB 2: TVORBA SETU (EDITOR) -->
+    <section id="tab-editor" class="hidden space-y-3"></section>
+
+    <!-- TAB 3: SESSIONS, HISTORIE & REPERTOÁR -->
+    <section id="tab-sessions" class="hidden space-y-3"></section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav id="bottom-nav">
+    <div id="bottom-nav-inner" class="max-w-2xl mx-auto grid grid-cols-3 h-16">
+      <button id="nav-btn-stage" onclick="switchTab('stage')" class="flex flex-col items-center justify-center gap-1 text-cyan-400 font-bold text-xs transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>
+        <span>Pódium</span>
+      </button>
+      <button id="nav-btn-editor" onclick="switchTab('editor')" class="flex flex-col items-center justify-center gap-1 text-zinc-400 font-semibold text-xs transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14m4-6v6m-3-3h6"/></svg>
+        <span>Tvorba setu</span>
+      </button>
+      <button id="nav-btn-sessions" onclick="switchTab('sessions')" class="flex flex-col items-center justify-center gap-1 text-zinc-400 font-semibold text-xs transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Sessions &amp; Repertoár</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- UNIVERSAL MODAL BACKDROP -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleModalBackdropClick(event)">
+    <div id="modal-box" class="w-full max-w-lg bg-stage-card border border-stage-border rounded-t-2xl sm:rounded-2xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="px-4 py-3.5 border-b border-stage-border flex items-center justify-between gap-3 shrink-0">
+        <h2 id="modal-title" class="text-base font-extrabold text-white truncate">Detail</h2>
+        <button onclick="closeModal()" class="w-9 h-9 rounded-full bg-stage-elevated text-zinc-300 hover:text-white flex items-center justify-center font-bold text-lg">✕</button>
+      </div>
+      <div id="modal-body" class="p-4 overflow-y-auto space-y-4 text-sm text-slate-200"></div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    window.onerror = function(msg, url, line) {
+      console.error('StageList runtime error:', msg, line);
+      return false;
+    };
+
+    // =========================================================================
+    // 1. PURE-JS QR CODE GENERATOR (Zero external dependencies, works offline)
+    // =========================================================================
+    const MiniQR = (function() {
+      const EXP = new Array(512);
+      const LOG = new Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      function gfMul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return EXP[LOG[a] + LOG[b]];
+      }
+
+      function rsGenPoly(deg) {
+        let poly = [1];
+        for (let i = 0; i < deg; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], EXP[i]);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsEncode(data, ecLen) {
+        const gen = rsGenPoly(ecLen);
+        const res = data.concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = res[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) {
+              res[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+        }
+        return res.slice(data.length);
+      }
+
+      const VERSIONS = [
+        null,
+        [26, 7, 1, []],
+        [44, 10, 1, [6, 18]],
+        [70, 15, 1, [6, 22]],
+        [100, 20, 1, [6, 26]],
+        [134, 26, 1, [6, 30]],
+        [172, 18, 2, [6, 34]],
+        [196, 20, 2, [6, 22, 38]],
+        [242, 24, 2, [6, 24, 42]],
+        [292, 30, 2, [6, 26, 46]],
+        [346, 18, 4, [6, 28, 50]],
+        [404, 20, 4, [6, 30, 54]],
+        [466, 24, 4, [6, 32, 58]]
+      ];
+
+      function generateMatrix(text) {
+        const bytes = Array.from(new TextEncoder().encode(text));
+        let ver = 1;
+        for (; ver < VERSIONS.length; ver++) {
+          const [totalCw, ecCw, blocks] = VERSIONS[ver];
+          const dataCw = totalCw - ecCw * blocks;
+          const headerBits = ver <= 9 ? 12 : 20;
+          const maxBytes = Math.floor((dataCw * 8 - headerBits) / 8);
+          if (bytes.length <= maxBytes) break;
+        }
+        if (ver >= VERSIONS.length) return null;
+
+        const [totalCw, ecCw, blocks, alignCoords] = VERSIONS[ver];
+        const dataCw = totalCw - ecCw * blocks;
+        const size = ver * 4 + 17;
+
+        const bits = [];
+        function pushBits(val, len) {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        }
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, ver <= 9 ? 8 : 16);
+        for (const b of bytes) pushBits(b, 8);
+        const capBits = dataCw * 8;
+        pushBits(0, Math.min(4, capBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+        const codewords = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let cw = 0;
+          for (let j = 0; j < 8; j++) cw = (cw << 1) | bits[i + j];
+          codewords.push(cw);
+        }
+        const pads = [0xec, 0x11];
+        let pIdx = 0;
+        while (codewords.length < dataCw) {
+          codewords.push(pads[pIdx % 2]);
+          pIdx++;
+        }
+
+        const shortBlockLen = Math.floor(dataCw / blocks);
+        const numLongBlocks = dataCw % blocks;
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let offset = 0;
+        for (let b = 0; b < blocks; b++) {
+          const len = shortBlockLen + (b >= blocks - numLongBlocks ? 1 : 0);
+          const slice = codewords.slice(offset, offset + len);
+          offset += len;
+          dataBlocks.push(slice);
+          ecBlocks.push(rsEncode(slice, ecCw));
+        }
+
+        const interleaved = [];
+        const maxDataLen = shortBlockLen + (numLongBlocks > 0 ? 1 : 0);
+        for (let i = 0; i < maxDataLen; i++) {
+          for (let b = 0; b < blocks; b++) {
+            if (i < dataBlocks[b].length) interleaved.push(dataBlocks[b][i]);
+          }
+        }
+        for (let i = 0; i < ecCw; i++) {
+          for (let b = 0; b < blocks; b++) {
+            interleaved.push(ecBlocks[b][i]);
+          }
+        }
+
+        const grid = Array.from({ length: size }, () => new Array(size).fill(null));
+        const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+
+        function setMod(r, c, val, func = true) {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            grid[r][c] = val ? 1 : 0;
+            if (func) isFunc[r][c] = true;
+          }
+        }
+
+        function drawFinder(r, c) {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const inInner = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+              const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+              setMod(r + dr, c + dc, inOuter && (onBorder || inInner), true);
+            }
+          }
+        }
+
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        for (let i = 0; i < alignCoords.length; i++) {
+          for (let j = 0; j < alignCoords.length; j++) {
+            const r = alignCoords[i];
+            const c = alignCoords[j];
+            if (isFunc[r][c]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0);
+                setMod(r + dr, c + dc, dark, true);
+              }
+            }
+          }
+        }
+
+        for (let i = 8; i < size - 8; i++) {
+          if (!isFunc[6][i]) setMod(6, i, i % 2 === 0, true);
+          if (!isFunc[i][6]) setMod(i, 6, i % 2 === 0, true);
+        }
+
+        for (let i = 0; i < 9; i++) {
+          if (!isFunc[8][i]) setMod(8, i, false, true);
+          if (!isFunc[i][8]) setMod(i, 8, false, true);
+        }
+        for (let i = 0; i < 8; i++) {
+          setMod(8, size - 1 - i, false, true);
+          setMod(size - 1 - i, 8, false, true);
+        }
+        setMod(size - 8, 8, true, true);
+
+        if (ver >= 7) {
+          for (let i = 0; i < 6; i++) {
+            for (let j = 0; j < 3; j++) {
+              setMod(i, size - 11 + j, false, true);
+              setMod(size - 11 + j, i, false, true);
+            }
+          }
+        }
+
+        const dataBits = [];
+        for (const cw of interleaved) {
+          for (let b = 7; b >= 0; b--) dataBits.push((cw >>> b) & 1);
+        }
+        let bitIdx = 0;
+        let upward = true;
+        for (let col = size - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < size; step++) {
+            const r = upward ? size - 1 - step : step;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!isFunc[r][c]) {
+                const rawBit = bitIdx < dataBits.length ? dataBits[bitIdx++] : 0;
+                const masked = ((r + c) % 2 === 0) ? (rawBit ^ 1) : rawBit;
+                grid[r][c] = masked;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        const fmt = 0x77c4;
+        const fmtBits = [];
+        for (let i = 14; i >= 0; i--) fmtBits.push((fmt >>> i) & 1);
+        const coords1 = [
+          [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+          [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
+        ];
+        const coords2 = [
+          [size - 1, 8], [size - 2, 8], [size - 3, 8], [size - 4, 8],
+          [size - 5, 8], [size - 6, 8], [size - 7, 8],
+          [8, size - 8], [8, size - 7], [8, size - 6], [8, size - 5],
+          [8, size - 4], [8, size - 3], [8, size - 2], [8, size - 1]
+        ];
+        for (let i = 0; i < 15; i++) {
+          grid[coords1[i][0]][coords1[i][1]] = fmtBits[i];
+          grid[coords2[i][0]][coords2[i][1]] = fmtBits[i];
+        }
+
+        if (ver >= 7) {
+          const VER_BITS = {
+            7: 0x07c94, 8: 0x085bc, 9: 0x09a99, 10: 0x0a4d3, 11: 0x0bbf6, 12: 0x0c762
+          };
+          const vb = VER_BITS[ver] || 0;
+          for (let i = 0; i < 18; i++) {
+            const bit = (vb >>> i) & 1;
+            const r = Math.floor(i / 3);
+            const c = size - 11 + (i % 3);
+            grid[r][c] = bit;
+            grid[c][r] = bit;
+          }
+        }
+
+        return grid;
+      }
+
+      function renderToSvg(text, pxSize = 210) {
+        const matrix = generateMatrix(text);
+        if (!matrix) {
+          return '<div class="p-4 text-xs text-red-400">Odkaz je příliš dlouhý pro QR kód.</div>';
+        }
+        const n = matrix.length;
+        const quiet = 3;
+        const total = n + quiet * 2;
+        let rects = '';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (matrix[r][c] === 1) {
+              rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="#000000"/>`;
+            }
+          }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${pxSize}" height="${pxSize}" shape-rendering="crispEdges" class="rounded-xl bg-white p-2 shadow-lg mx-auto block"><rect width="${total}" height="${total}" fill="#FFFFFF"/>${rects}</svg>`;
+      }
+
+      return { renderToSvg };
+    })();
+
+    // =========================================================================
+    // 2. DATA MODEL & INITIAL SAMPLE REPERTOIRE (Clean "Empty Box" Repo)
+    // =========================================================================
+    const STORAGE_KEY = 'stagelist_prod_state_v1';
+
+    const SAMPLE_SONGS = [
+      { id: 's-101', bandId: 'band-main', playlistId: 'default', number: '101', title: 'Jasná zpráva', artist: 'Olympic', key: 'G', bpm: 124, durationSec: 235, note: 'Akustický úvod', genre: 'Rock', active: true },
+      { id: 's-102', bandId: 'band-main', playlistId: 'default', number: '102', title: 'Slzy tvý mámy', artist: 'Olympic', key: 'Am', bpm: 92, durationSec: 250, note: '', genre: 'Balada', active: true },
+      { id: 's-103', bandId: 'band-main', playlistId: 'default', number: '103', title: 'Dej mi víc své lásky', artist: 'Olympic', key: 'E', bpm: 132, durationSec: 175, note: '', genre: 'Beat', active: true },
+      { id: 's-104', bandId: 'band-main', playlistId: 'default', number: '104', title: 'Šrouby a matice', artist: 'Mandrage', key: 'C', bpm: 128, durationSec: 215, note: 'Synth riff', genre: 'Pop-Rock', active: true },
+      { id: 's-105', bandId: 'band-main', playlistId: 'default', number: '105', title: 'Hledá se žena', artist: 'Mandrage', key: 'D', bpm: 130, durationSec: 205, note: '', genre: 'Pop-Rock', active: true },
+      { id: 's-106', bandId: 'band-main', playlistId: 'default', number: '106', title: 'Cesta', artist: 'Kryštof & Tomáš Klus', key: 'G', bpm: 118, durationSec: 245, note: 'Duet', genre: 'Pop', active: true },
+      { id: 's-107', bandId: 'band-main', playlistId: 'default', number: '107', title: 'Ty a já', artist: 'Kryštof', key: 'A', bpm: 122, durationSec: 230, note: '', genre: 'Pop', active: true },
+      { id: 's-108', bandId: 'band-main', playlistId: 'default', number: '108', title: 'Tabáček', artist: 'Chinaski', key: 'D', bpm: 126, durationSec: 210, note: '', genre: 'Pop-Rock', active: true },
+      { id: 's-109', bandId: 'band-main', playlistId: 'default', number: '109', title: 'Víno', artist: 'Chinaski', key: 'G', bpm: 120, durationSec: 225, note: '', genre: 'Pop-Rock', active: true },
+      { id: 's-110', bandId: 'band-main', playlistId: 'default', number: '110', title: '1970', artist: 'Chinaski', key: 'Em', bpm: 116, durationSec: 240, note: '', genre: 'Rock', active: true },
+      { id: 's-111', bandId: 'band-main', playlistId: 'default', number: '111', title: 'Pohoda', artist: 'Kabát', key: 'A', bpm: 138, durationSec: 228, note: 'Kytarové sólo na konci', genre: 'Rock', active: true },
+      { id: 's-112', bandId: 'band-main', playlistId: 'default', number: '112', title: 'Malá dáma', artist: 'Kabát', key: 'Em', bpm: 134, durationSec: 212, note: '', genre: 'Rock', active: true },
+      { id: 's-113', bandId: 'band-main', playlistId: 'default', number: '113', title: 'Burlaci', artist: 'Kabát', key: 'Dm', bpm: 128, durationSec: 255, note: '', genre: 'Rock', active: true },
+      { id: 's-114', bandId: 'band-main', playlistId: 'default', number: '114', title: 'Chci zas v tobě spát', artist: 'Lucie', key: 'C', bpm: 114, durationSec: 265, note: '', genre: 'Rock', active: true },
+      { id: 's-115', bandId: 'band-main', playlistId: 'default', number: '115', title: 'Černí andělé', artist: 'Lucie', key: 'Am', bpm: 124, durationSec: 280, note: '', genre: 'Rock', active: true },
+      { id: 's-116', bandId: 'band-main', playlistId: 'default', number: '116', title: 'Amerika', artist: 'Lucie', key: 'G', bpm: 110, durationSec: 270, note: '', genre: 'Rock', active: true },
+      { id: 's-117', bandId: 'band-main', playlistId: 'default', number: '117', title: 'Holubí dům', artist: 'Jiří Schelinger', key: 'Am', bpm: 84, durationSec: 245, note: '', genre: 'Balada', active: true },
+      { id: 's-118', bandId: 'band-main', playlistId: 'default', number: '118', title: 'Šípková Růženka', artist: 'Jiří Schelinger', key: 'E', bpm: 136, durationSec: 195, note: '', genre: 'Rock', active: true },
+      { id: 's-119', bandId: 'band-main', playlistId: 'default', number: '119', title: 'Summer of 69', artist: 'Bryan Adams', key: 'D', bpm: 139, durationSec: 216, note: '', genre: 'Rock', active: true },
+      { id: 's-120', bandId: 'band-main', playlistId: 'default', number: '120', title: 'Highway to Hell', artist: 'AC/DC', key: 'A', bpm: 116, durationSec: 208, note: '3x hi-hat odklep', genre: 'Hard Rock', active: true },
+      { id: 's-121', bandId: 'band-main', playlistId: 'default', number: '121', title: 'Sweet Home Alabama', artist: 'Lynyrd Skynyrd', key: 'D', bpm: 98, durationSec: 260, note: '', genre: 'Southern Rock', active: true },
+      { id: 's-122', bandId: 'band-main', playlistId: 'default', number: '122', title: 'Proud Mary', artist: 'Tina Turner', key: 'D', bpm: 170, durationSec: 240, note: 'Pomalý začátek, pak zrychlení', genre: 'Rock & Roll', active: true },
+      { id: 's-123', bandId: 'band-main', playlistId: 'default', number: '123', title: 'Zombie', artist: 'The Cranberries', key: 'Em', bpm: 84, durationSec: 265, note: '', genre: 'Alt Rock', active: true },
+      { id: 's-124', bandId: 'band-main', playlistId: 'default', number: '124', title: 'Sex on Fire', artist: 'Kings of Leon', key: 'E', bpm: 153, durationSec: 203, note: '', genre: 'Rock', active: true },
+      { id: 's-125', bandId: 'band-main', playlistId: 'default', number: '125', title: 'Trezor', artist: 'Karel Gott', key: 'C', bpm: 142, durationSec: 165, note: 'Závěrečný přídavek', genre: 'Beat', active: true }
+    ];
+
+    function createDefaultState() {
+      return {
+        role: 'hrac',
+        activeTab: 'stage',
+        sessionsSubTab: 'sessions',
+        activeBandId: 'band-main',
+        activePlaylistId: 'default',
+        bands: [
+          { id: 'band-main', name: 'Hlavní kapela' }
+        ],
+        playlists: [
+          { bandId: 'band-main', id: 'default', name: 'Hlavní repertoár' }
+        ],
+        songs: JSON.parse(JSON.stringify(SAMPLE_SONGS)),
+        sessions: [],
+        activeSessionId: null,
+        live: {
+          setNumber: 1,
+          status: 'PREPARING',
+          items: [],
+          currentIndex: 0,
+          setStartedAt: null,
+          songStartedAt: null,
+          songPausedElapsedSec: 0,
+          isSongPaused: false,
+          pauseStartedAt: null,
+          lastPauseDurationSec: 0,
+          viewingPastSetNumber: null
+        },
+        editor: {
+          targetSessionId: null,
+          targetSetNumber: null,
+          draftItems: [],
+          searchQuery: '',
+          hidePlayed: false
+        },
+        repertoireUi: {
+          searchQuery: '',
+          bulkMode: false,
+          selectedIds: []
+        },
+        historyRows: [],
+        apiConfig: {
+          apiUrl: '',
+          readToken: '',
+          pinKapelnik: '1234',
+          pinFrontman: '5678',
+          pinAttempts: 0,
+          pinLockedUntil: 0
+        },
+        sync: {
+          versionTimestamp: 0,
+          lastActionId: '',
+          lastSyncAt: 0,
+          status: 'local',
+          dailyCallsCount: 0,
+          dailyCallsDate: new Date().toISOString().slice(0, 10),
+          simulateOffline: false,
+          simulateQuotaExceeded: false
+        },
+        syncQueue: []
+      };
+    }
+
+    let state = loadState();
+    let wakeLockSentinel = null;
+    let wakeLockEnabled = true;
+    let pollTimerId = null;
+    let uiClockIntervalId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          live: { ...def.live, ...(parsed.live || {}) },
+          editor: { ...def.editor, ...(parsed.editor || {}) },
+          repertoireUi: { ...def.repertoireUi, ...(parsed.repertoireUi || {}) },
+          apiConfig: { ...def.apiConfig, ...(parsed.apiConfig || {}) },
+          sync: { ...def.sync, ...(parsed.sync || {}) },
+          syncQueue: Array.isArray(parsed.syncQueue) ? parsed.syncQueue : []
+        };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. URL HASH BOOTSTRAP (QR CODE ONBOARDING)
+    // =========================================================================
+    function applyUrlHashBootstrap() {
+      try {
+        const hash = window.location.hash ? window.location.hash.substring(1) : '';
+        if (!hash) return false;
+        const params = new URLSearchParams(hash);
+        const bandParam = params.get('band');
+        const apiParam = params.get('api');
+        const rtParam = params.get('rt');
+
+        let changed = false;
+        if (apiParam) {
+          state.apiConfig.apiUrl = apiParam.trim();
+          changed = true;
+        }
+        if (rtParam) {
+          state.apiConfig.readToken = rtParam.trim();
+          changed = true;
+        }
+        if (bandParam) {
+          const bId = bandParam.trim();
+          state.activeBandId = bId;
+          if (!state.bands.some(b => b.id === bId)) {
+            state.bands.push({ id: bId, name: bId });
+          }
+          state.role = 'hrac';
+          state.activeTab = 'stage';
+          changed = true;
+        }
+
+        if (changed) {
+          saveState();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    // =========================================================================
+    // 4. HELPERS
+    // =========================================================================
+    function uid(prefix = 'id') {
+      return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 7);
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      const mm = String(mins).padStart(2, '0');
+      const ss = String(rem).padStart(2, '0');
+      return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-zinc-900/95 border-zinc-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-600 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-500 text-amber-100',
+        error: 'bg-red-950/95 border-red-600 text-red-100'
+      };
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-200 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function openModal(title, bodyHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-root').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+      document.getElementById('modal-body').innerHTML = '';
+    }
+
+    function handleModalBackdropClick(e) {
+      if (e.target && e.target.id === 'modal-root') {
+        closeModal();
+      }
+    }
+
+    function getActiveBand() {
+      return state.bands.find(b => b.id === state.activeBandId) || state.bands[0] || { id: 'band-main', name: 'Hlavní kapela' };
+    }
+
+    function getBandPlaylists() {
+      const pls = state.playlists.filter(p => p.bandId === state.activeBandId);
+      if (pls.length === 0) {
+        const defPl = { bandId: state.activeBandId, id: 'default', name: 'Hlavní repertoár' };
+        state.playlists.push(defPl);
+        return [defPl];
+      }
+      return pls;
+    }
+
+    function getActivePlaylist() {
+      const pls = getBandPlaylists();
+      return pls.find(p => p.id === state.activePlaylistId) || pls[0];
+    }
+
+    function getBandSongs(playlistFilterId = null) {
+      return state.songs.filter(s =>
+        s.bandId === state.activeBandId &&
+        s.active !== false &&
+        (!playlistFilterId || s.playlistId === playlistFilterId)
+      );
+    }
+
+    function getBandSessions() {
+      return state.sessions.filter(s => s.bandId === state.activeBandId);
+    }
+
+    function getActiveSession() {
+      if (!state.activeSessionId) return null;
+      return state.sessions.find(s => s.id === state.activeSessionId && s.bandId === state.activeBandId) || null;
+    }
+
+    function canManageStage() {
+      return state.role === 'frontman' || state.role === 'kapelnik';
+    }
+
+    function isKapelnik() {
+      return state.role === 'kapelnik';
+    }
+
+    function getCurrentRolePin() {
+      if (state.role === 'kapelnik') return state.apiConfig.pinKapelnik;
+      if (state.role === 'frontman') return state.apiConfig.pinFrontman;
+      return '';
+    }
+
+    function getSongEstimatedSec(song) {
+      if (!song) return 210;
+      const histMatches = state.historyRows.filter(r =>
+        r.Band_ID === state.activeBandId &&
+        r.Nazev === song.title &&
+        Number(r.Skutecna_Delka_Sek) > 30
+      );
+      if (histMatches.length > 0) {
+        const sum = histMatches.reduce((acc, r) => acc + Number(r.Skutecna_Delka_Sek), 0);
+        return Math.round(sum / histMatches.length);
+      }
+      return Number(song.durationSec) > 0 ? Number(song.durationSec) : 210;
+    }
+
+    function getPlayedSongsMapInSession(session) {
+      const map = {};
+      if (!session) return map;
+      const completed = Array.isArray(session.completedSets) ? session.completedSets : [];
+      for (const st of completed) {
+        for (const item of (st.items || [])) {
+          if (item.status === 'PLAYED') {
+            if (item.songId) map[item.songId] = st.setNumber;
+            map['title:' + (item.title || '').toLowerCase()] = st.setNumber;
+          }
+        }
+      }
+      if (session.id === state.activeSessionId && state.live && Array.isArray(state.live.items)) {
+        for (const item of state.live.items) {
+          if (item.status === 'PLAYED') {
+            if (item.songId) map[item.songId] = state.live.setNumber;
+            map['title:' + (item.title || '').toLowerCase()] = state.live.setNumber;
+          }
+        }
+      }
+      return map;
+    }
+
+    // =========================================================================
+    // 5. SCREEN WAKE LOCK API (iOS Safari + Android Chrome)
+    // =========================================================================
+    async function requestWakeLock() {
+      if (!wakeLockEnabled || !('wakeLock' in navigator)) return;
+      try {
+        if (document.visibilityState === 'visible') {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleWakeLockSetting() {
+      wakeLockEnabled = !wakeLockEnabled;
+      if (wakeLockEnabled) {
+        requestWakeLock();
+        showToast('Zákaz zhasínání displeje zapnut.', 'success');
+      } else if (wakeLockSentinel) {
+        wakeLockSentinel.release().catch(() => {});
+        wakeLockSentinel = null;
+        showToast('Zákaz zhasínání displeje vypnut.', 'info');
+      }
+      if (!document.getElementById('modal-root').classList.contains('hidden')) {
+        openApiAndQrModal();
+      }
+    }
+
+    // =========================================================================
+    // 6. SYNCHRONIZATION ENGINE (Optimistic UI, Adaptive Polling, Sync Queue)
+    // =========================================================================
+    function incrementDailyCallCounter() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.sync.dailyCallsDate !== today) {
+        state.sync.dailyCallsDate = today;
+        state.sync.dailyCallsCount = 0;
+      }
+      state.sync.dailyCallsCount += 1;
+    }
+
+    function isApiConfigured() {
+      return Boolean(state.apiConfig.apiUrl && state.apiConfig.readToken);
+    }
+
+    function getDesiredPollIntervalMs() {
+      const activeSess = getActiveSession();
+      if (!activeSess) return 30000;
+      if (state.live.status === 'LIVE') return 5000;
+      return 12000;
+    }
+
+    function scheduleNextPoll(delayOverrideMs = null) {
+      if (pollTimerId) {
+        clearTimeout(pollTimerId);
+        pollTimerId = null;
+      }
+      if (document.visibilityState !== 'visible') return;
+      const delay = delayOverrideMs !== null ? delayOverrideMs : getDesiredPollIntervalMs();
+      pollTimerId = setTimeout(async () => {
+        await pollServer(false);
+        scheduleNextPoll();
+      }, delay);
+    }
+
+    function enqueueOperation(op) {
+      const entry = {
+        id: uid('op'),
+        createdAt: Date.now(),
+        bandId: state.activeBandId,
+        ...op
+      };
+      if (entry.type === 'LIVE_STATE') {
+        state.syncQueue = state.syncQueue.filter(q => !(q.type === 'LIVE_STATE' && q.bandId === entry.bandId));
+      }
+      state.syncQueue.push(entry);
+      saveState();
+      updateSyncStatusDot();
+      flushSyncQueue();
+    }
+
+    function recordStageAction(extraOps = []) {
+      const now = Date.now();
+      const actionId = uid('act');
+      state.sync.versionTimestamp = Math.max(now, (state.sync.versionTimestamp || 0) + 1);
+      state.sync.lastActionId = actionId;
+
+      const activeSess = getActiveSession();
+      const liveSnapshot = {
+        activeSessionId: state.activeSessionId,
+        activeSession: activeSess,
+        sessions: getBandSessions(),
+        live: state.live
+      };
+
+      enqueueOperation({
+        type: 'LIVE_STATE',
+        versionTimestamp: state.sync.versionTimestamp,
+        lastActionId: actionId,
+        state: liveSnapshot
+      });
+
+      for (const op of extraOps) {
+        enqueueOperation(op);
+      }
+      saveState();
+    }
+
+    async function flushSyncQueue() {
+      if (state.syncQueue.length === 0) {
+        updateSyncStatusDot();
+        return;
+      }
+      if (!isApiConfigured()) {
+        state.sync.status = 'local';
+        updateSyncStatusDot();
+        return;
+      }
+      if (!canManageStage()) {
+        state.syncQueue = [];
+        saveState();
+        updateSyncStatusDot();
+        return;
+      }
+      if (state.sync.simulateOffline || !navigator.onLine) {
+        state.sync.status = 'offline_queue';
+        updateSyncStatusDot();
+        return;
+      }
+      if (state.sync.simulateQuotaExceeded) {
+        state.sync.status = 'quota_fallback';
+        updateSyncStatusDot();
+        return;
+      }
+
+      state.sync.status = 'syncing';
+      updateSyncStatusDot();
+
+      const batch = state.syncQueue.slice(0, 15);
+      const payload = {
+        action: 'batchSync',
+        bandId: state.activeBandId,
+        readToken: state.apiConfig.readToken,
+        role: state.role,
+        pin: getCurrentRolePin(),
+        operations: batch
+      };
+
+      try {
+        incrementDailyCallCounter();
+        const res = await fetch(state.apiConfig.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!data.ok) {
+          if (data.code === 401 || data.code === 403) {
+            state.role = 'hrac';
+            state.syncQueue = [];
+            state.sync.status = 'error';
+            saveState();
+            renderAll();
+            showToast('Neplatný PIN nebo přístupový klíč – přepnuto do role Hráč.', 'error');
+            return;
+          }
+          if (data.code === 429 || String(data.error || '').toLowerCase().includes('quota') || String(data.error || '').toLowerCase().includes('too many times')) {
+            state.sync.status = 'quota_fallback';
+            saveState();
+            updateSyncStatusDot();
+            return;
+          }
+          state.sync.status = 'offline_queue';
+          saveState();
+          updateSyncStatusDot();
+          return;
+        }
+
+        const processedIds = new Set(batch.map(b => b.id));
+        state.syncQueue = state.syncQueue.filter(item => !processedIds.has(item.id));
+        if (data.serverVersionTimestamp) {
+          state.sync.versionTimestamp = Math.max(state.sync.versionTimestamp, Number(data.serverVersionTimestamp));
+        }
+        state.sync.lastSyncAt = Date.now();
+        state.sync.status = state.syncQueue.length > 0 ? 'offline_queue' : 'synced';
+        saveState();
+        updateSyncStatusDot();
+
+        if (state.syncQueue.length > 0) {
+          setTimeout(flushSyncQueue, 400);
+        }
+      } catch (err) {
+        state.sync.status = 'offline_queue';
+        saveState();
+        updateSyncStatusDot();
+      }
+    }
+
+    async function pollServer(forceFull = false) {
+      if (!isApiConfigured()) {
+        state.sync.status = 'local';
+        updateSyncStatusDot();
+        return;
+      }
+      if (state.sync.simulateOffline || !navigator.onLine) {
+        state.sync.status = state.syncQueue.length > 0 ? 'offline_queue' : 'local';
+        updateSyncStatusDot();
+        return;
+      }
+      if (state.sync.simulateQuotaExceeded) {
+        state.sync.status = 'quota_fallback';
+        updateSyncStatusDot();
+        return;
+      }
+
+      if (state.syncQueue.length > 0 && canManageStage()) {
+        await flushSyncQueue();
+      }
+
+      try {
+        incrementDailyCallCounter();
+        const url = new URL(state.apiConfig.apiUrl);
+        url.searchParams.set('action', 'poll');
+        url.searchParams.set('bandId', state.activeBandId);
+        url.searchParams.set('rt', state.apiConfig.readToken);
+        url.searchParams.set('full', forceFull ? '1' : '0');
+        url.searchParams.set('v', forceFull ? '0' : String(state.sync.versionTimestamp || 0));
+
+        const res = await fetch(url.toString(), { method: 'GET' });
+        const data = await res.json();
+
+        if (!data.ok) {
+          if (data.code === 401 || data.code === 403) {
+            state.role = 'hrac';
+            state.sync.status = 'error';
+            saveState();
+            renderAll();
+            showToast('Neplatný přístupový klíč (Read_Token). Požádej Kapelníka o nový QR kód.', 'error');
+            return;
+          }
+          if (String(data.error || '').toLowerCase().includes('quota') || String(data.error || '').toLowerCase().includes('too many times')) {
+            state.sync.status = 'quota_fallback';
+            saveState();
+            updateSyncStatusDot();
+            return;
+          }
+          return;
+        }
+
+        state.sync.lastSyncAt = Date.now();
+        state.sync.status = state.syncQueue.length > 0 ? 'offline_queue' : 'synced';
+
+        if (data.bandName) {
+          const b = state.bands.find(x => x.id === state.activeBandId);
+          if (b) b.name = data.bandName;
+        }
+
+        if (forceFull) {
+          if (Array.isArray(data.bands) && data.bands.length > 0) {
+            state.bands = data.bands;
+          }
+          if (Array.isArray(data.playlists) && data.playlists.length > 0) {
+            state.playlists = [
+              ...state.playlists.filter(p => p.bandId !== state.activeBandId),
+              ...data.playlists
+            ];
+            if (!state.playlists.some(p => p.bandId === state.activeBandId && p.id === state.activePlaylistId)) {
+              state.activePlaylistId = data.playlists[0].id;
+            }
+          }
+          if (Array.isArray(data.songs)) {
+            state.songs = [
+              ...state.songs.filter(s => s.bandId !== state.activeBandId),
+              ...data.songs
+            ];
+          }
+          if (Array.isArray(data.history)) {
+            state.historyRows = [
+              ...state.historyRows.filter(h => h.Band_ID !== state.activeBandId),
+              ...data.history
+            ];
+          }
+        }
+
+        if (data.changed && data.liveState) {
+          applyIncomingLiveState(
+            Number(data.serverVersionTimestamp || 0),
+            String(data.lastActionId || ''),
+            data.liveState
+          );
+        }
+
+        saveState();
+        renderAll();
+      } catch (err) {
+        state.sync.status = state.syncQueue.length > 0 ? 'offline_queue' : 'local';
+        updateSyncStatusDot();
+      }
+    }
+
+    function applyIncomingLiveState(incomingVersion, incomingActionId, incomingLiveState) {
+      if (!incomingLiveState) return;
+      if (incomingActionId && incomingActionId === state.sync.lastActionId) return;
+      if (incomingVersion < (state.sync.versionTimestamp || 0)) return;
+
+      state.sync.versionTimestamp = incomingVersion;
+      if (incomingActionId) state.sync.lastActionId = incomingActionId;
+
+      if (Array.isArray(incomingLiveState.sessions)) {
+        const otherBandSessions = state.sessions.filter(s => s.bandId !== state.activeBandId);
+        state.sessions = [...otherBandSessions, ...incomingLiveState.sessions];
+      }
+      if (incomingLiveState.activeSessionId !== undefined) {
+        state.activeSessionId = incomingLiveState.activeSessionId;
+      }
+      if (incomingLiveState.live) {
+        const prevViewingPast = state.live.viewingPastSetNumber;
+        state.live = {
+          ...state.live,
+          ...incomingLiveState.live,
+          viewingPastSetNumber: prevViewingPast
+        };
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const incoming = JSON.parse(e.newValue);
+          if (incoming.sync && incoming.sync.versionTimestamp > (state.sync.versionTimestamp || 0)) {
+            state.sessions = incoming.sessions || state.sessions;
+            state.activeSessionId = incoming.activeSessionId;
+            state.live = { ...state.live, ...(incoming.live || {}) };
+            state.songs = incoming.songs || state.songs;
+            state.playlists = incoming.playlists || state.playlists;
+            state.bands = incoming.bands || state.bands;
+            state.sync.versionTimestamp = incoming.sync.versionTimestamp;
+            state.sync.lastActionId = incoming.sync.lastActionId;
+            renderAll();
+          }
+        } catch (err) {}
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+        pollServer(false);
+        scheduleNextPoll();
+      } else {
+        if (pollTimerId) {
+          clearTimeout(pollTimerId);
+          pollTimerId = null;
+        }
+      }
+    });
+
+    window.addEventListener('online', () => {
+      showToast('Připojení obnoveno – odesílám frontu změn.', 'success');
+      flushSyncQueue();
+      pollServer(false);
+    });
+
+    // =========================================================================
+    // 7. ROLE SWITCHING & 3-LEVEL PIN SECURITY
+    // =========================================================================
+    function openRoleSwitcherModal() {
+      const now = Date.now();
+      const lockedSec = Math.max(0, Math.ceil((state.apiConfig.pinLockedUntil - now) / 1000));
+      const roles = [
+        { id: 'hrac', label: 'Hráč (Čtení)', desc: 'Pouze sledování živého setlistu a stopek na pódiu.' },
+        { id: 'frontman', label: 'Frontman (Pódium & Setlist)', desc: 'Posun písní, ad-hoc úpravy a tvorba setlistu o pauze.' },
+        { id: 'kapelnik', label: 'Kapelník (Plná správa)', desc: 'Sessions, repertoár, kapely, API nastavení a QR kódy.' }
+      ];
+
+      let html = `<div class="space-y-2.5">`;
+      for (const r of roles) {
+        const active = state.role === r.id;
+        html += `
+          <button onclick="selectRoleOption('${r.id}')" class="w-full text-left p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${active ? 'bg-cyan-950/40 border-cyan-500 text-white' : 'bg-stage-elevated border-stage-border text-slate-200 hover:border-zinc-500'}">
+            <div>
+              <div class="font-bold text-sm flex items-center gap-2">
+                <span>${escapeHtml(r.label)}</span>
+                ${r.id !== 'hrac' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">PIN</span>' : ''}
+              </div>
+              <div class="text-xs text-zinc-400 mt-0.5">${escapeHtml(r.desc)}</div>
+            </div>
+            <span class="text-sm font-bold ${active ? 'text-cyan-400' : 'text-zinc-600'}">${active ? '✓ Aktivní' : 'Vybrat'}</span>
+          </button>
+        `;
+      }
+      html += `</div>`;
+
+      html += `
+        <div id="pin-entry-box" class="hidden pt-3 border-t border-stage-border space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-400" id="pin-target-label">Zadej PIN</div>
+          ${lockedSec > 0 ? `<div class="p-2.5 rounded-lg bg-red-950/70 border border-red-700 text-xs text-red-200">Zadávání PINu je dočasně uzamčeno (${lockedSec} s).</div>` : ''}
+          <input id="role-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="Zadej PIN..." class="w-full px-3.5 py-3 rounded-xl bg-black border border-stage-border text-white text-center text-lg tracking-widest font-bold focus:outline-none focus:border-cyan-400" />
+          <input id="role-pin-target" type="hidden" value="" />
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold text-sm">Zrušit</button>
+            <button onclick="submitRolePin()" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold text-sm">Potvrdit PIN</button>
+          </div>
+        </div>
+      `;
+
+      openModal('Přepnout roli na pódiu', html);
+    }
+
+    function selectRoleOption(targetRole) {
+      if (targetRole === 'hrac') {
+        state.role = 'hrac';
+        if (state.activeTab === 'editor') state.activeTab = 'stage';
+        saveState();
+        closeModal();
+        renderAll();
+        showToast('Přepnuto do režimu Hráč (pouze čtení).', 'info');
+        return;
+      }
+
+      if (state.role === targetRole) {
+        closeModal();
+        return;
+      }
+
+      const box = document.getElementById('pin-entry-box');
+      const label = document.getElementById('pin-target-label');
+      const targetInput = document.getElementById('role-pin-target');
+      const pinInput = document.getElementById('role-pin-input');
+      if (box && label && targetInput && pinInput) {
+        box.classList.remove('hidden');
+        targetInput.value = targetRole;
+        label.textContent = targetRole === 'kapelnik' ? 'Zadej PIN Kapelníka' : 'Zadej PIN Frontmana';
+        pinInput.value = '';
+        setTimeout(() => pinInput.focus(), 50);
+      }
+    }
+
+    async function submitRolePin() {
+      const now = Date.now();
+      if (state.apiConfig.pinLockedUntil > now) {
+        const rem = Math.ceil((state.apiConfig.pinLockedUntil - now) / 1000);
+        showToast(`Zadávání uzamčeno. Zkus to za ${rem} s.`, 'error');
+        return;
+      }
+
+      const targetRole = document.getElementById('role-pin-target')?.value;
+      const enteredPin = (document.getElementById('role-pin-input')?.value || '').trim();
+      if (!enteredPin) {
+        showToast('Zadej prosím PIN.', 'warning');
+        return;
+      }
+
+      if (isApiConfigured() && !state.sync.simulateOffline && navigator.onLine) {
+        try {
+          incrementDailyCallCounter();
+          const res = await fetch(state.apiConfig.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'verifyRolePin',
+              bandId: state.activeBandId,
+              readToken: state.apiConfig.readToken,
+              role: targetRole,
+              pin: enteredPin
+            })
+          });
+          const data = await res.json();
+          if (!data.ok) {
+            if (data.locked) {
+              state.apiConfig.pinLockedUntil = Date.now() + 15000;
+            }
+            saveState();
+            showToast(data.error || 'Neplatný PIN.', 'error');
+            return;
+          }
+
+          state.apiConfig.pinAttempts = 0;
+          state.apiConfig.pinLockedUntil = 0;
+          if (targetRole === 'kapelnik') {
+            state.apiConfig.pinKapelnik = enteredPin;
+            if (data.security) {
+              state.apiConfig.readToken = data.security.readToken || state.apiConfig.readToken;
+              state.apiConfig.pinKapelnik = data.security.pinKapelnik || enteredPin;
+              state.apiConfig.pinFrontman = data.security.pinFrontman || state.apiConfig.pinFrontman;
+            }
+          } else if (targetRole === 'frontman') {
+            state.apiConfig.pinFrontman = enteredPin;
+          }
+
+          state.role = targetRole;
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`Role ${targetRole === 'kapelnik' ? 'Kapelník' : 'Frontman'} ověřena a aktivována.`, 'success');
+          return;
+        } catch (err) {}
+      }
+
+      const expectedPin = targetRole === 'kapelnik' ? state.apiConfig.pinKapelnik : state.apiConfig.pinFrontman;
+      if (enteredPin === String(expectedPin)) {
+        state.apiConfig.pinAttempts = 0;
+        state.apiConfig.pinLockedUntil = 0;
+        state.role = targetRole;
+        saveState();
+        closeModal();
+        renderAll();
+        showToast(`Přepnuto do role ${targetRole === 'kapelnik' ? 'Kapelník' : 'Frontman'}.`, 'success');
+      } else {
+        state.apiConfig.pinAttempts = (state.apiConfig.pinAttempts || 0) + 1;
+        if (state.apiConfig.pinAttempts >= 5) {
+          state.apiConfig.pinLockedUntil = Date.now() + 15000;
+          state.apiConfig.pinAttempts = 0;
+          saveState();
+          showToast('PIN zadán 5× chybně. Uzamčeno na 15 sekund.', 'error');
+          openRoleSwitcherModal();
+        } else {
+          const left = 5 - state.apiConfig.pinAttempts;
+          saveState();
+          showToast(`Chybný PIN (zbývá pokusů: ${left}).`, 'error');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. TAB NAVIGATION & HEADER RENDERING
+    // =========================================================================
+    function switchTab(tabName) {
+      if (tabName === 'editor' && !canManageStage()) {
+        showToast('Tvorba setu je dostupná pro Frontmana a Kapelníka.', 'warning');
+        return;
+      }
+      state.activeTab = tabName;
+      saveState();
+      renderAll();
+    }
+
+    function updateHeaderAndNav() {
+      const activeSess = getActiveSession();
+      const activeBand = getActiveBand();
+      const titleEl = document.getElementById('header-event-title');
+      const subEl = document.getElementById('header-band-subtitle');
+
+      titleEl.textContent = activeSess ? activeSess.name : 'StageList';
+
+      if (state.bands.length > 1) {
+        subEl.textContent = `🎸 ${activeBand.name}`;
+        subEl.classList.remove('hidden');
+      } else {
+        subEl.classList.add('hidden');
+      }
+
+      const roleLabel = document.getElementById('role-pill-label');
+      const roleDot = document.getElementById('role-pill-dot');
+      if (state.role === 'kapelnik') {
+        roleLabel.textContent = 'Kapelník';
+        roleDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else if (state.role === 'frontman') {
+        roleLabel.textContent = 'Frontman';
+        roleDot.className = 'w-2 h-2 rounded-full bg-cyan-400';
+      } else {
+        roleLabel.textContent = 'Hráč';
+        roleDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      }
+
+      updateSyncStatusDot();
+
+      const headerEl = document.getElementById('app-header');
+      if (headerEl) {
+        document.documentElement.style.setProperty('--header-height', headerEl.offsetHeight + 'px');
+      }
+
+      const navInner = document.getElementById('bottom-nav-inner');
+      const btnEditor = document.getElementById('nav-btn-editor');
+      if (canManageStage()) {
+        navInner.classList.remove('grid-cols-2');
+        navInner.classList.add('grid-cols-3');
+        btnEditor.classList.remove('hidden');
+      } else {
+        navInner.classList.remove('grid-cols-3');
+        navInner.classList.add('grid-cols-2');
+        btnEditor.classList.add('hidden');
+      }
+
+      const tabs = ['stage', 'editor', 'sessions'];
+      for (const t of tabs) {
+        const sec = document.getElementById('tab-' + t);
+        const btn = document.getElementById('nav-btn-' + t);
+        if (sec) sec.classList.toggle('hidden', state.activeTab !== t);
+        if (btn) {
+          if (state.activeTab === t) {
+            btn.classList.remove('text-zinc-400', 'font-semibold');
+            btn.classList.add('text-cyan-400', 'font-bold');
+          } else {
+            btn.classList.remove('text-cyan-400', 'font-bold');
+            btn.classList.add('text-zinc-400', 'font-semibold');
+          }
+        }
+      }
+    }
+
+    function updateSyncStatusDot() {
+      const dot = document.getElementById('sync-status-dot');
+      if (!dot) return;
+      const st = state.sync.status;
+      if (st === 'synced') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        dot.title = 'Synchronizováno se serverem';
+      } else if (st === 'syncing') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0';
+        dot.title = 'Synchronizuji...';
+      } else if (st === 'offline_queue' || st === 'quota_fallback') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+        dot.title = `Offline fronta (${state.syncQueue.length} čeká)`;
+      } else if (st === 'error') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shrink-0';
+        dot.title = 'Chyba oprávnění nebo připojení';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-zinc-500 shrink-0';
+        dot.title = 'Lokální režim (API nepřipojeno)';
+      }
+    }
+
+    // =========================================================================
+    // 9. STAGE (PÓDIUM) VIEW & LIVE STOPWATCH LOGIC
+    // =========================================================================
+    function getLiveElapsedTimers() {
+      const now = Date.now();
+      let setSec = 0;
+      if (state.live.status === 'LIVE' && state.live.setStartedAt) {
+        setSec = Math.floor((now - state.live.setStartedAt) / 1000);
+      }
+
+      let songSec = state.live.songPausedElapsedSec || 0;
+      if (state.live.status === 'LIVE' && !state.live.isSongPaused && state.live.songStartedAt) {
+        songSec += Math.floor((now - state.live.songStartedAt) / 1000);
+      }
+
+      let pauseSec = 0;
+      if (state.live.status !== 'LIVE' && state.live.pauseStartedAt) {
+        pauseSec = Math.floor((now - state.live.pauseStartedAt) / 1000);
+      }
+
+      return { setSec, songSec, pauseSec };
+    }
+
+    function renderStageTab() {
+      const container = document.getElementById('tab-stage');
+      if (!container) return;
+
+      const activeSess = getActiveSession();
+      if (!activeSess) {
+        container.innerHTML = `
+          <div class="bg-stage-card border border-stage-border rounded-2xl p-6 text-center space-y-4 mt-4">
+            <div class="w-14 h-14 rounded-2xl bg-stage-elevated border border-stage-border mx-auto flex items-center justify-center text-2xl">🎸</div>
+            <div class="space-y-1">
+              <h2 class="text-lg font-extrabold text-white">Žádná aktivní akce</h2>
+              <p class="text-xs text-zinc-400">Momentálně neběží žádný koncert. ${isKapelnik() ? 'Založ nebo spusť session v záložce Sessions.' : 'Počkej, až Kapelník spustí dnešní akci.'}</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
+              ${isKapelnik() ? `<button onclick="openSessionFormModal()" class="btn-touch px-5 rounded-xl bg-cyan-500 text-black font-extrabold text-sm">+ Založit dnešní akci</button>` : ''}
+              <button onclick="switchTab('sessions')" class="btn-touch px-5 rounded-xl bg-stage-elevated border border-stage-border text-slate-200 font-bold text-sm">Otevřít Sessions &amp; Historii</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const completedSets = Array.isArray(activeSess.completedSets) ? activeSess.completedSets : [];
+      const timers = getLiveElapsedTimers();
+
+      let pastSetsBar = '';
+      if (completedSets.length > 0) {
+        pastSetsBar = `<div class="flex items-center gap-1.5 overflow-x-auto pb-1">`;
+        pastSetsBar += `
+          <button onclick="setViewingPastSet(null)" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${state.live.viewingPastSetNumber === null ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300' : 'bg-stage-card border-stage-border text-zinc-400'}">
+            ● Set č. ${state.live.setNumber} (Aktuální)
+          </button>
+        `;
+        for (const cs of completedSets) {
+          const isSel = state.live.viewingPastSetNumber === cs.setNumber;
+          pastSetsBar += `
+            <button onclick="setViewingPastSet(${cs.setNumber})" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${isSel ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-stage-card border-stage-border text-zinc-400'}">
+              🔒 Set č. ${cs.setNumber} (${formatDuration(cs.totalDurationSec)})
+            </button>
+          `;
+        }
+        pastSetsBar += `</div>`;
+      }
+
+      if (state.live.viewingPastSetNumber !== null) {
+        const pastSet = completedSets.find(s => s.setNumber === state.live.viewingPastSetNumber);
+        if (pastSet) {
+          let rowsHtml = '';
+          (pastSet.items || []).forEach((it, idx) => {
+            const badge = it.status === 'SKIPPED'
+              ? '<span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">Přeskočeno</span>'
+              : `<span class="text-xs font-mono text-emerald-400 tabular-nums">${formatDuration(it.actualDurationSec)}</span>`;
+            rowsHtml += `
+              <div class="p-3 rounded-xl bg-stage-card border border-stage-border flex items-center justify-between gap-3 opacity-90">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="text-xs font-bold text-zinc-500 w-5 text-right tabular-nums">${idx + 1}.</span>
+                  <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono text-xs font-bold shrink-0">${escapeHtml(it.number)}</span>
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm text-white truncate">${escapeHtml(it.title)}</div>
+                    <div class="text-xs text-zinc-400 truncate">${escapeHtml(it.artist || '')}</div>
+                  </div>
+                </div>
+                <div class="shrink-0">${badge}</div>
+              </div>
+            `;
+          });
+
+          container.innerHTML = `
+            ${pastSetsBar}
+            <div class="bg-amber-950/30 border border-amber-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-amber-300">🔒 Odehraný Set č. ${pastSet.setNumber} (Pouze ke čtení)</div>
+                <div class="text-xs text-zinc-300 mt-0.5">Celková délka setu: <strong class="tabular-nums">${formatDuration(pastSet.totalDurationSec)}</strong> • Skladeb: ${(pastSet.items || []).length}</div>
+              </div>
+              <button onclick="setViewingPastSet(null)" class="px-3 py-2 rounded-xl bg-amber-400 text-black font-extrabold text-xs shrink-0">Zpět na LIVE</button>
+            </div>
+            <div class="space-y-2">${rowsHtml}</div>
+          `;
+          return;
+        }
+      }
+
+      if (state.live.status === 'PREPARING') {
+        const preplannedSets = Array.isArray(activeSess.plannedSets) ? activeSess.plannedSets : [];
+        let preplannedHtml = '';
+        if (canManageStage() && preplannedSets.length > 0) {
+          preplannedHtml = `<div class="pt-3 border-t border-stage-border text-left space-y-2">
+            <div class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Předpřipravené sety v této akci:</div>`;
+          for (const ps of preplannedSets) {
+            preplannedHtml += `
+              <div class="p-3 rounded-xl bg-stage-elevated border border-stage-border flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm text-white">Set č. ${ps.setNumber} (${(ps.items || []).length} písní)</div>
+                </div>
+                <button onclick="loadPlannedSetToEditor(${ps.setNumber})" class="px-3 py-2 rounded-lg bg-cyan-500/20 border border-cyan-500 text-cyan-300 font-bold text-xs">Načíst do editoru</button>
+              </div>
+            `;
+          }
+          preplannedHtml += `</div>`;
+        }
+
+        container.innerHTML = `
+          ${pastSetsBar}
+          <div class="bg-stage-card border border-stage-border rounded-2xl p-6 text-center space-y-5 mt-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-extrabold tracking-wide">
+              ⏸ PAUZA • SET Č. ${state.live.setNumber}
+            </div>
+
+            <div class="space-y-1.5">
+              <h2 class="text-2xl font-black text-white tracking-tight">Připravuje se další set…</h2>
+              <p class="text-xs text-zinc-400">Jakmile bude setlist potvrzen, zobrazí se okamžitě celé kapele.</p>
+            </div>
+
+            <div class="bg-black/60 border border-stage-border rounded-2xl py-4 px-5 inline-block min-w-[200px]">
+              <div class="text-[11px] uppercase tracking-wider text-zinc-400 font-bold">Délka aktuální pauzy</div>
+              <div id="live-pause-clock" class="text-4xl font-black text-amber-400 tabular-nums mt-1">${formatDuration(timers.pauseSec)}</div>
+            </div>
+
+            ${canManageStage() ? `
+              <div class="pt-2">
+                <button onclick="openEditorForCurrentSet()" class="w-full btn-touch rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-base shadow-lg">
+                  ✏️ Sestavit Set č. ${state.live.setNumber}
+                </button>
+              </div>
+            ` : ''}
+
+            ${preplannedHtml}
+          </div>
+        `;
+        return;
+      }
+
+      const items = state.live.items || [];
+      const curIdx = Math.min(Math.max(0, state.live.currentIndex || 0), Math.max(0, items.length - 1));
+      const currentSong = items[curIdx] || null;
+      const nextSong = items.slice(curIdx + 1).find(it => it.status === 'PENDING') || null;
+      const isLive = state.live.status === 'LIVE';
+
+      const topTimerBanner = `
+        <div class="bg-stage-card border border-stage-border rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-black ${isLive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'}">
+              ${isLive ? `● LIVE SET ${state.live.setNumber}` : `PŘIPRAVENO • SET ${state.live.setNumber}`}
+            </span>
+            <span class="text-xs text-zinc-400 font-semibold">${curIdx + 1} / ${items.length}</span>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-bold">${isLive ? 'Čas setu' : 'Pauza'}</div>
+            <div id="live-main-clock" class="text-lg font-black tabular-nums ${isLive ? 'text-white' : 'text-amber-400'}">
+              ${isLive ? formatDuration(timers.setSec) : formatDuration(timers.pauseSec)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      let currentCardHtml = '';
+      if (currentSong) {
+        currentCardHtml = `
+          <div class="bg-stage-card border-2 ${isLive ? 'border-cyan-500' : 'border-zinc-700'} rounded-2xl p-4 space-y-2 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider ${isLive ? 'text-cyan-400' : 'text-zinc-400'}">
+                ${isLive ? (state.live.isSongPaused ? '⏸ Píseň pozastavena' : '▶ Právě se hraje') : '1. píseň v pořadí'}
+              </span>
+              <span id="live-song-clock" class="text-xs font-mono font-bold text-zinc-300 tabular-nums">
+                ${isLive ? formatDuration(timers.songSec) : ''}
+              </span>
+            </div>
+
+            <div class="flex items-baseline gap-3">
+              <span class="px-2.5 py-1 rounded-xl bg-zinc-800 text-white font-mono text-xl sm:text-2xl font-black shrink-0">
+                ${escapeHtml(currentSong.number)}
+              </span>
+              <div class="min-w-0">
+                <div class="text-2xl sm:text-3xl font-black text-white leading-tight break-words">
+                  ${escapeHtml(currentSong.title)}
+                </div>
+                <div class="text-sm sm:text-base font-semibold text-zinc-300 mt-0.5">
+                  ${escapeHtml(currentSong.artist || (currentSong.custom ? 'Vlastní píseň' : ''))}
+                </div>
+              </div>
+            </div>
+
+            ${currentSong.note ? `<div class="text-xs text-amber-300 bg-amber-950/40 border border-amber-500/30 rounded-lg px-2.5 py-1.5">💡 ${escapeHtml(currentSong.note)}</div>` : ''}
+          </div>
+        `;
+      }
+
+      let nextCardHtml = '';
+      if (nextSong) {
+        nextCardHtml = `
+          <div class="bg-zinc-900 border border-yellow-500/50 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-yellow-400">Následuje</div>
+              <div class="text-lg sm:text-xl font-extrabold text-white truncate mt-0.5">${escapeHtml(nextSong.title)}</div>
+              <div class="text-xs text-zinc-400 truncate">${escapeHtml(nextSong.artist || '')}</div>
+            </div>
+            <div class="shrink-0 bg-yellow-400 text-black px-3.5 py-2 rounded-2xl text-center shadow-md">
+              <div class="text-[9px] font-black uppercase tracking-wider leading-none">Číslo</div>
+              <div class="text-3xl sm:text-4xl font-black font-mono leading-none mt-0.5">${escapeHtml(nextSong.number)}</div>
+            </div>
+          </div>
+        `;
+      } else if (items.length > 0) {
+        nextCardHtml = `
+          <div class="bg-zinc-900/70 border border-stage-border rounded-2xl p-3 text-center text-xs font-bold text-zinc-400">
+            🏁 Poslední písnička tohoto setu
+          </div>
+        `;
+      }
+
+      let controlsHtml = '';
+      if (canManageStage()) {
+        if (!isLive) {
+          controlsHtml = `
+            <div class="space-y-2">
+              <button onclick="startLiveSet()" class="w-full h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-black font-black text-lg shadow-lg transition">
+                ▶ ZAČÍT SET Č. ${state.live.setNumber}
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="openEditorForCurrentSet()" class="btn-touch rounded-xl bg-stage-elevated border border-stage-border text-slate-200 font-bold text-xs">
+                  ✏️ Upravit celý set
+                </button>
+                <button onclick="openAdHocInsertModal(${items.length})" class="btn-touch rounded-xl bg-stage-elevated border border-stage-border text-cyan-300 font-bold text-xs">
+                  + Vložit píseň
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          const isLastSong = !nextSong;
+          controlsHtml = `
+            <div class="space-y-2">
+              <button onclick="advanceNextSong()" class="w-full h-16 rounded-2xl ${isLastSong ? 'bg-amber-400 text-black' : 'bg-cyan-400 text-black'} active:scale-[0.99] font-black text-lg shadow-xl transition flex items-center justify-center gap-2">
+                <span>${isLastSong ? '🏁 DOHRÁNO – UKONČIT SET' : '⏭ DALŠÍ PÍSNIČKA (DOHRÁNO)'}</span>
+              </button>
+
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="stepBackPreviousSong()" ${curIdx === 0 ? 'disabled' : ''} class="btn-touch rounded-xl bg-stage-elevated border border-stage-border text-xs font-bold ${curIdx === 0 ? 'opacity-40' : 'text-slate-200 active:scale-95'}">
+                  ↩ Krok zpět
+                </button>
+                <button onclick="toggleSongPause()" class="btn-touch rounded-xl bg-stage-elevated border border-stage-border text-xs font-bold ${state.live.isSongPaused ? 'text-emerald-400 border-emerald-500/50' : 'text-amber-300'}">
+                  ${state.live.isSongPaused ? '▶ Pokračovat' : '⏸ Pauza písně'}
+                </button>
+                <button onclick="confirmFinishSetEarly()" class="btn-touch rounded-xl bg-red-950/50 border border-red-800/60 text-red-300 text-xs font-bold active:scale-95">
+                  ⏹ Konec setu
+                </button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      let listHtml = `
+        <div class="pt-2 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Pořadí v setu (${items.length})</span>
+            ${canManageStage() ? `<button onclick="openAdHocInsertModal(${Math.min(curIdx + 1, items.length)})" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-xs font-bold">+ Ad-hoc píseň</button>` : ''}
+          </div>
+      `;
+
+      items.forEach((it, idx) => {
+        const isCurrent = idx === curIdx;
+        const isDone = it.status === 'PLAYED';
+        const isSkipped = it.status === 'SKIPPED';
+        const canEditUpcoming = canManageStage() && idx > curIdx && it.status === 'PENDING';
+
+        let rowStyle = 'bg-stage-card border-stage-border';
+        if (isCurrent) rowStyle = 'bg-cyan-950/30 border-cyan-500';
+        else if (isDone || isSkipped) rowStyle = 'bg-stage-card/50 border-zinc-800/80 opacity-55';
+
+        listHtml += `
+          <div class="p-3 rounded-xl border ${rowStyle} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xs font-bold text-zinc-500 w-5 text-right tabular-nums">${idx + 1}.</span>
+              <span class="px-2 py-0.5 rounded font-mono text-xs font-black shrink-0 ${isCurrent ? 'bg-cyan-400 text-black' : 'bg-zinc-800 text-zinc-200'}">${escapeHtml(it.number)}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate ${isDone || isSkipped ? 'line-through text-zinc-400' : 'text-white'}">${escapeHtml(it.title)}</div>
+                <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(it.artist || '')}</div>
+              </div>
+            </div>
+
+            <div class="shrink-0 flex items-center gap-1">
+              ${isDone ? `<span class="text-[11px] font-mono text-emerald-400 tabular-nums">${formatDuration(it.actualDurationSec)}</span>` : ''}
+              ${isSkipped ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">Přeskočeno</span>` : ''}
+              ${canEditUpcoming ? `
+                <button onclick="moveLiveSong(${idx}, -1)" ${idx <= curIdx + 1 ? 'disabled' : ''} title="Nahoru" class="w-8 h-8 rounded-lg bg-stage-elevated text-xs font-bold ${idx <= curIdx + 1 ? 'opacity-30' : 'text-zinc-200'}">↑</button>
+                <button onclick="moveLiveSong(${idx}, 1)" ${idx >= items.length - 1 ? 'disabled' : ''} title="Dolů" class="w-8 h-8 rounded-lg bg-stage-elevated text-xs font-bold ${idx >= items.length - 1 ? 'opacity-30' : 'text-zinc-200'}">↓</button>
+                <button onclick="skipLiveSong(${idx})" title="Přeskočit" class="px-2 h-8 rounded-lg bg-zinc-800 text-amber-300 text-[11px] font-bold">Přeskočit</button>
+                <button onclick="removeLiveSong(${idx})" title="Smazat" class="w-8 h-8 rounded-lg bg-red-950/60 text-red-300 text-xs font-bold">✕</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      });
+
+      listHtml += `</div>`;
+
+      container.innerHTML = `
+        ${pastSetsBar}
+        ${topTimerBanner}
+        ${currentCardHtml}
+        ${nextCardHtml}
+        ${controlsHtml}
+        ${listHtml}
+      `;
+    }
+
+    function setViewingPastSet(setNum) {
+      state.live.viewingPastSetNumber = setNum;
+      saveState();
+      renderStageTab();
+    }
+
+    function startLiveSet() {
+      if (!canManageStage()) return;
+      const items = state.live.items || [];
+      if (items.length === 0) {
+        showToast('Setlist je prázdný.', 'warning');
+        return;
+      }
+
+      const now = Date.now();
+      const pauseSec = state.live.pauseStartedAt ? Math.floor((now - state.live.pauseStartedAt) / 1000) : 0;
+
+      state.live.status = 'LIVE';
+      state.live.setStartedAt = now;
+      state.live.songStartedAt = now;
+      state.live.songPausedElapsedSec = 0;
+      state.live.isSongPaused = false;
+      state.live.lastPauseDurationSec = pauseSec;
+      state.live.pauseStartedAt = null;
+      state.live.currentIndex = 0;
+      state.live.viewingPastSetNumber = null;
+
+      items.forEach((it, i) => {
+        it.status = i === 0 ? 'PLAYING' : 'PENDING';
+        if (i === 0) it.startedAt = new Date(now).toISOString();
+      });
+
+      recordStageAction();
+      scheduleNextPoll(5000);
+      renderAll();
+      showToast(`Set č. ${state.live.setNumber} spuštěn LIVE!`, 'success');
+    }
+
+    function advanceNextSong() {
+      if (!canManageStage() || state.live.status !== 'LIVE') return;
+      const items = state.live.items || [];
+      const curIdx = state.live.currentIndex;
+      const now = Date.now();
+
+      if (items[curIdx]) {
+        let elapsed = state.live.songPausedElapsedSec || 0;
+        if (!state.live.isSongPaused && state.live.songStartedAt) {
+          elapsed += Math.floor((now - state.live.songStartedAt) / 1000);
+        }
+        items[curIdx].status = 'PLAYED';
+        items[curIdx].actualDurationSec = Math.max(1, elapsed);
+        items[curIdx].endedAt = new Date(now).toISOString();
+      }
+
+      let nextIdx = -1;
+      for (let i = curIdx + 1; i < items.length; i++) {
+        if (items[i].status === 'PENDING') {
+          nextIdx = i;
+          break;
+        }
+      }
+
+      if (nextIdx === -1) {
+        finishCurrentSet();
+        return;
+      }
+
+      state.live.currentIndex = nextIdx;
+      state.live.songStartedAt = now;
+      state.live.songPausedElapsedSec = 0;
+      state.live.isSongPaused = false;
+      items[nextIdx].status = 'PLAYING';
+      items[nextIdx].startedAt = new Date(now).toISOString();
+
+      recordStageAction();
+      renderStageTab();
+    }
+
+    function stepBackPreviousSong() {
+      if (!canManageStage() || state.live.status !== 'LIVE') return;
+      const items = state.live.items || [];
+      const curIdx = state.live.currentIndex;
+      if (curIdx <= 0) return;
+
+      const now = Date.now();
+      if (items[curIdx]) {
+        items[curIdx].status = 'PENDING';
+        items[curIdx].startedAt = null;
+      }
+      const prevIdx = curIdx - 1;
+      items[prevIdx].status = 'PLAYING';
+      items[prevIdx].endedAt = null;
+
+      state.live.currentIndex = prevIdx;
+      state.live.songStartedAt = now;
+      state.live.songPausedElapsedSec = 0;
+      state.live.isSongPaused = false;
+
+      recordStageAction();
+      renderStageTab();
+      showToast('Vráceno o jednu píseň zpět.', 'info');
+    }
+
+    function toggleSongPause() {
+      if (!canManageStage() || state.live.status !== 'LIVE') return;
+      const now = Date.now();
+      if (!state.live.isSongPaused) {
+        if (state.live.songStartedAt) {
+          state.live.songPausedElapsedSec += Math.floor((now - state.live.songStartedAt) / 1000);
+        }
+        state.live.songStartedAt = null;
+        state.live.isSongPaused = true;
+      } else {
+        state.live.songStartedAt = now;
+        state.live.isSongPaused = false;
+      }
+      recordStageAction();
+      renderStageTab();
+    }
+
+    function confirmFinishSetEarly() {
+      openModal('Ukončit aktuální set?', `
+        <p class="text-sm text-zinc-300">Opravdu chceš ukončit <strong>Set č. ${state.live.setNumber}</strong> a přejít do pauzy? Odehrané časy se uloží do historie.</p>
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+          <button onclick="closeModal(); finishCurrentSet();" class="flex-1 btn-touch rounded-xl bg-red-600 text-white font-extrabold">Ukončit set</button>
+        </div>
+      `);
+    }
+
+    function finishCurrentSet() {
+      const activeSess = getActiveSession();
+      if (!activeSess) return;
+      const now = Date.now();
+      const items = state.live.items || [];
+      const curIdx = state.live.currentIndex;
+
+      if (items[curIdx] && items[curIdx].status === 'PLAYING') {
+        let elapsed = state.live.songPausedElapsedSec || 0;
+        if (!state.live.isSongPaused && state.live.songStartedAt) {
+          elapsed += Math.floor((now - state.live.songStartedAt) / 1000);
+        }
+        items[curIdx].status = 'PLAYED';
+        items[curIdx].actualDurationSec = Math.max(1, elapsed);
+        items[curIdx].endedAt = new Date(now).toISOString();
+      }
+
+      const totalSetSec = state.live.setStartedAt
+        ? Math.max(1, Math.floor((now - state.live.setStartedAt) / 1000))
+        : items.reduce((a, b) => a + (Number(b.actualDurationSec) || 0), 0);
+
+      const completedSetObj = {
+        setNumber: state.live.setNumber,
+        totalDurationSec: totalSetSec,
+        pauseBeforeSec: state.live.lastPauseDurationSec || 0,
+        finishedAt: new Date(now).toISOString(),
+        items: JSON.parse(JSON.stringify(items))
+      };
+
+      if (!Array.isArray(activeSess.completedSets)) activeSess.completedSets = [];
+      activeSess.completedSets.push(completedSetObj);
+
+      const sheetRows = items.map((it, idx) => ({
+        Band_ID: state.activeBandId,
+        Session_ID: activeSess.id,
+        Datum: activeSess.date,
+        Nazev_Akce: activeSess.name,
+        Lokace: activeSess.location,
+        Stav_Session: activeSess.status,
+        Set_Cislo: completedSetObj.setNumber,
+        Poradi: idx + 1,
+        Cislo_Zpevnik: it.number,
+        Nazev: it.title,
+        Interpret: it.artist || '',
+        Custom: Boolean(it.custom),
+        Stav_Pisen: it.status === 'PLAYED' ? 'ODEHRÁNO' : (it.status === 'SKIPPED' ? 'PŘESKOČENO' : 'NEODEHRÁNO'),
+        Skutecna_Delka_Sek: Number(it.actualDurationSec || 0),
+        Cas_Zacatku: it.startedAt || '',
+        Cas_Konce: it.endedAt || '',
+        Delka_Setu_Sek: totalSetSec,
+        Delka_Pauzy_Pred_Sek: completedSetObj.pauseBeforeSec
+      }));
+
+      state.historyRows.push(...sheetRows);
+
+      state.live.setNumber += 1;
+      state.live.status = 'PREPARING';
+      state.live.items = [];
+      state.live.currentIndex = 0;
+      state.live.setStartedAt = null;
+      state.live.songStartedAt = null;
+      state.live.songPausedElapsedSec = 0;
+      state.live.isSongPaused = false;
+      state.live.pauseStartedAt = now;
+      state.live.viewingPastSetNumber = null;
+
+      recordStageAction([{
+        type: 'APPEND_HISTORY_SET',
+        rows: sheetRows
+      }]);
+
+      scheduleNextPoll(12000);
+      renderAll();
+      showToast(`Set č. ${completedSetObj.setNumber} dokončen (${formatDuration(totalSetSec)}) a uložen!`, 'success');
+    }
+
+    function moveLiveSong(idx, delta) {
+      if (!canManageStage()) return;
+      const items = state.live.items;
+      const target = idx + delta;
+      if (target <= state.live.currentIndex || target < 0 || target >= items.length) return;
+      const tmp = items[idx];
+      items[idx] = items[target];
+      items[target] = tmp;
+      recordStageAction();
+      renderStageTab();
+    }
+
+    function skipLiveSong(idx) {
+      if (!canManageStage()) return;
+      const items = state.live.items;
+      if (!items[idx] || idx <= state.live.currentIndex) return;
+      items[idx].status = 'SKIPPED';
+      recordStageAction();
+      renderStageTab();
+      showToast(`Píseň "${items[idx].title}" přeskočena.`, 'info');
+    }
+
+    function removeLiveSong(idx) {
+      if (!canManageStage()) return;
+      const items = state.live.items;
+      if (!items[idx] || idx <= state.live.currentIndex) return;
+      const removed = items.splice(idx, 1)[0];
+      recordStageAction();
+      renderStageTab();
+      showToast(`Odebráno ze setu: ${removed.title}`, 'info');
+    }
+
+    function openAdHocInsertModal(insertPos) {
+      const songs = getBandSongs();
+      const listHtml = songs.map(s => `
+        <button onclick="insertAdHocRepertoireSong('${s.id}', ${insertPos})" class="w-full text-left p-2.5 rounded-xl bg-stage-elevated hover:border-cyan-500 border border-stage-border flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-zinc-800 font-mono text-xs font-bold text-cyan-300 shrink-0">${escapeHtml(s.number)}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-white truncate">${escapeHtml(s.title)}</div>
+              <div class="text-xs text-zinc-400 truncate">${escapeHtml(s.artist)}</div>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-cyan-400 shrink-0">+ Vložit</span>
+        </button>
+      `).join('');
+
+      openModal('Ad-hoc vložit píseň do setu', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Pozice v setlistu</label>
+            <select id="adhoc-pos-select" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white text-sm">
+              <option value="${Math.min(state.live.currentIndex + 1, state.live.items.length)}" selected>Hned jako další písnička</option>
+              <option value="${state.live.items.length}">Na konec aktuálního setu</option>
+            </select>
+          </div>
+
+          <div class="p-3 rounded-xl bg-zinc-900 border border-stage-border space-y-2">
+            <div class="text-xs font-bold text-amber-300">Rychlá Custom písnička (mimo zpěvník)</div>
+            <input id="adhoc-custom-title" type="text" placeholder="Název písně..." class="w-full px-3 py-2 rounded-lg bg-black border border-stage-border text-white" />
+            <div class="flex gap-2">
+              <input id="adhoc-custom-artist" type="text" placeholder="Interpret (volitelné)" class="flex-1 px-3 py-2 rounded-lg bg-black border border-stage-border text-white" />
+              <button onclick="insertAdHocCustomSong()" class="px-4 py-2 rounded-lg bg-amber-400 text-black font-extrabold text-xs shrink-0">+ Přidat</button>
+            </div>
+          </div>
+
+          <input id="adhoc-search-input" oninput="filterAdHocSongs()" type="text" placeholder="Hledat číslo nebo název v repertoáru..." class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          <div id="adhoc-song-list" class="space-y-1.5 max-h-60 overflow-y-auto">${listHtml}</div>
+        </div>
+      `);
+    }
+
+    function filterAdHocSongs() {
+      const q = (document.getElementById('adhoc-search-input')?.value || '').trim().toLowerCase();
+      const pos = Number(document.getElementById('adhoc-pos-select')?.value || state.live.items.length);
+      const songs = getBandSongs().filter(s =>
+        !q ||
+        String(s.number).toLowerCase().includes(q) ||
+        s.title.toLowerCase().includes(q) ||
+        (s.artist || '').toLowerCase().includes(q)
+      );
+      const listEl = document.getElementById('adhoc-song-list');
+      if (!listEl) return;
+      listEl.innerHTML = songs.map(s => `
+        <button onclick="insertAdHocRepertoireSong('${s.id}', ${pos})" class="w-full text-left p-2.5 rounded-xl bg-stage-elevated border border-stage-border flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-zinc-800 font-mono text-xs font-bold text-cyan-300 shrink-0">${escapeHtml(s.number)}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-white truncate">${escapeHtml(s.title)}</div>
+              <div class="text-xs text-zinc-400 truncate">${escapeHtml(s.artist)}</div>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-cyan-400 shrink-0">+ Vložit</span>
+        </button>
+      `).join('');
+    }
+
+    function insertAdHocRepertoireSong(songId, fallbackPos) {
+      const song = getBandSongs().find(s => s.id === songId);
+      if (!song) return;
+      const posSelect = document.getElementById('adhoc-pos-select');
+      const pos = posSelect ? Number(posSelect.value) : fallbackPos;
+      const safePos = Math.max(state.live.currentIndex + (state.live.status === 'LIVE' ? 1 : 0), Math.min(pos, state.live.items.length));
+
+      state.live.items.splice(safePos, 0, {
+        uid: uid('item'),
+        songId: song.id,
+        number: song.number,
+        title: song.title,
+        artist: song.artist,
+        custom: false,
+        note: song.note || '',
+        durationSec: getSongEstimatedSec(song),
+        status: 'PENDING',
+        actualDurationSec: 0
+      });
+
+      recordStageAction();
+      closeModal();
+      renderStageTab();
+      showToast(`Vloženo do setu: ${song.title}`, 'success');
+    }
+
+    function insertAdHocCustomSong() {
+      const title = (document.getElementById('adhoc-custom-title')?.value || '').trim();
+      const artist = (document.getElementById('adhoc-custom-artist')?.value || '').trim();
+      if (!title) {
+        showToast('Zadej název vlastní písně.', 'warning');
+        return;
+      }
+      const posSelect = document.getElementById('adhoc-pos-select');
+      const pos = posSelect ? Number(posSelect.value) : state.live.items.length;
+      const safePos = Math.max(state.live.currentIndex + (state.live.status === 'LIVE' ? 1 : 0), Math.min(pos, state.live.items.length));
+
+      state.live.items.splice(safePos, 0, {
+        uid: uid('item'),
+        songId: null,
+        number: 'CUSTOM',
+        title,
+        artist,
+        custom: true,
+        note: '',
+        durationSec: 210,
+        status: 'PENDING',
+        actualDurationSec: 0
+      });
+
+      recordStageAction();
+      closeModal();
+      renderStageTab();
+      showToast(`Vložena Custom píseň: ${title}`, 'success');
+    }
+
+    // =========================================================================
+    // 10. SETLIST EDITOR (TVORBA SETU – PAUSE & FUTURE SESSION PLANNING)
+    // =========================================================================
+    function openEditorForCurrentSet() {
+      const activeSess = getActiveSession();
+      if (!activeSess) {
+        showToast('Nejprve založ nebo aktivuj session.', 'warning');
+        return;
+      }
+      state.editor.targetSessionId = activeSess.id;
+      state.editor.targetSetNumber = state.live.setNumber;
+      if (state.live.items && state.live.items.length > 0 && state.editor.draftItems.length === 0) {
+        state.editor.draftItems = JSON.parse(JSON.stringify(state.live.items));
+      }
+      switchTab('editor');
+    }
+
+    function loadPlannedSetToEditor(setNumber) {
+      const activeSess = getActiveSession();
+      if (!activeSess) return;
+      const ps = (activeSess.plannedSets || []).find(s => s.setNumber === setNumber);
+      if (!ps) return;
+      state.editor.targetSessionId = activeSess.id;
+      state.editor.targetSetNumber = state.live.setNumber;
+      state.editor.draftItems = JSON.parse(JSON.stringify(ps.items || []));
+      switchTab('editor');
+      showToast(`Předpřipravený Set č. ${setNumber} načten do editoru.`, 'success');
+    }
+
+    function openPlannedSessionSetEditor(sessionId, setNumber) {
+      const sess = state.sessions.find(s => s.id === sessionId);
+      if (!sess) return;
+      if (!Array.isArray(sess.plannedSets)) sess.plannedSets = [];
+      let ps = sess.plannedSets.find(s => s.setNumber === setNumber);
+      if (!ps) {
+        ps = { setNumber, items: [] };
+        sess.plannedSets.push(ps);
+      }
+      state.editor.targetSessionId = sessionId;
+      state.editor.targetSetNumber = setNumber;
+      state.editor.draftItems = JSON.parse(JSON.stringify(ps.items || []));
+      saveState();
+      switchTab('editor');
+    }
+
+    function renderEditorTab() {
+      const container = document.getElementById('tab-editor');
+      if (!container) return;
+
+      const targetSess = state.sessions.find(s => s.id === state.editor.targetSessionId) || getActiveSession();
+      if (!targetSess) {
+        container.innerHTML = `
+          <div class="bg-stage-card border border-stage-border rounded-2xl p-6 text-center space-y-3">
+            <div class="text-base font-extrabold text-white">Žádná vybraná akce pro tvorbu setu</div>
+            <p class="text-xs text-zinc-400">Založ dnešní akci nebo budoucí session v záložce Sessions.</p>
+            <button onclick="switchTab('sessions')" class="btn-touch px-5 rounded-xl bg-cyan-500 text-black font-extrabold text-sm">Přejít na Sessions</button>
+          </div>
+        `;
+        return;
+      }
+
+      const isPlanningFuture = targetSess.id !== state.activeSessionId;
+      const setNum = isPlanningFuture ? (state.editor.targetSetNumber || 1) : state.live.setNumber;
+      const draft = state.editor.draftItems || [];
+      const totalEstSec = draft.reduce((acc, it) => acc + (Number(it.durationSec) || 210), 0);
+      const totalEstMin = Math.round(totalEstSec / 60);
+      const playedMap = getPlayedSongsMapInSession(targetSess);
+
+      let html = `
+        <div id="editor-search-sticky-bar" class="sticky-search-bar pb-2.5 pt-1 space-y-2 border-b border-stage-border">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-cyan-400">
+                ${isPlanningFuture ? `📅 Plánování: ${escapeHtml(targetSess.name)} • Set č. ${setNum}` : `✏️ Sestavení: Set č. ${setNum}`}
+              </div>
+              <div class="text-xs text-zinc-300 font-semibold mt-0.5 tabular-nums">
+                Vybráno: <strong class="text-white">${draft.length}</strong> písní • Odhad času: <strong class="text-amber-400">cca ${totalEstMin} min</strong>
+              </div>
+            </div>
+            <button onclick="openCustomSongModal()" class="px-3 py-2 rounded-xl bg-amber-400/15 border border-amber-400/50 text-amber-300 text-xs font-extrabold shrink-0">
+              + Custom píseň
+            </button>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="editor-search-input" value="${escapeHtml(state.editor.searchQuery)}" oninput="updateEditorSearch(this.value)" type="text" placeholder="Hledat číslo ve zpěvníku, název nebo interpreta..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-stage-card border border-stage-border text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400" />
+            ${state.editor.searchQuery ? `<button onclick="updateEditorSearch('')" class="px-3 rounded-xl bg-stage-elevated text-zinc-300 font-bold">✕</button>` : ''}
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer">
+              <input type="checkbox" ${state.editor.hidePlayed ? 'checked' : ''} onchange="toggleEditorHidePlayed(this.checked)" class="w-4 h-4 rounded accent-cyan-400" />
+              <span>Skrýt již odehrané</span>
+            </label>
+            ${draft.length > 0 ? `<button onclick="clearEditorDraft()" class="text-red-400 font-semibold">Vyčistit výběr</button>` : ''}
+          </div>
+        </div>
+      `;
+
+      html += `<div class="space-y-2">`;
+      if (draft.length > 0) {
+        html += `<div class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Připravovaný setlist (${draft.length})</div>`;
+        draft.forEach((it, idx) => {
+          html += `
+            <div class="p-2.5 rounded-xl bg-cyan-950/25 border border-cyan-500/40 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-bold text-cyan-400 w-5 text-right tabular-nums">${idx + 1}.</span>
+                <span class="px-2 py-0.5 rounded bg-zinc-800 font-mono text-xs font-bold text-white shrink-0">${escapeHtml(it.number)}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-white truncate">${escapeHtml(it.title)}</div>
+                  <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(it.artist || '')}</div>
+                </div>
+              </div>
+              <div class="shrink-0 flex items-center gap-1">
+                <button onclick="moveDraftItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-stage-elevated text-xs font-bold ${idx === 0 ? 'opacity-30' : 'text-white'}">↑</button>
+                <button onclick="moveDraftItem(${idx}, 1)" ${idx === draft.length - 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-stage-elevated text-xs font-bold ${idx === draft.length - 1 ? 'opacity-30' : 'text-white'}">↓</button>
+                <button onclick="removeDraftItem(${idx})" class="w-8 h-8 rounded-lg bg-red-950/60 text-red-300 text-xs font-bold">✕</button>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `
+          <div class="pt-1">
+            ${isPlanningFuture ? `
+              <button onclick="saveFuturePlannedSet()" class="w-full btn-touch rounded-2xl bg-cyan-500 text-black font-black text-sm shadow-lg">
+                💾 Uložit předpřipravený Set č. ${setNum}
+              </button>
+            ` : `
+              <button onclick="confirmPublishSetStep1()" class="w-full btn-touch rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm shadow-lg">
+                ✅ Potvrdit a odeslat Set č. ${setNum} kapele
+              </button>
+            `}
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="p-3.5 rounded-xl bg-stage-card border border-dashed border-stage-border text-center text-xs text-zinc-400">
+            Zatím nejsou vybrané žádné skladby. Klepni na písničky ze seznamu níže.
+          </div>
+        `;
+      }
+      html += `</div>`;
+
+      const q = (state.editor.searchQuery || '').trim().toLowerCase();
+      const songs = getBandSongs().filter(s => {
+        const playedSet = playedMap[s.id] || playedMap['title:' + s.title.toLowerCase()];
+        if (state.editor.hidePlayed && playedSet) return false;
+        if (!q) return true;
+        return String(s.number).toLowerCase().includes(q) ||
+               s.title.toLowerCase().includes(q) ||
+               (s.artist || '').toLowerCase().includes(q);
+      });
+
+      html += `<div class="pt-2 space-y-1.5">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Dostupný repertoár (${songs.length})</div>`;
+
+      for (const s of songs) {
+        const playedSet = playedMap[s.id] || playedMap['title:' + s.title.toLowerCase()];
+        const inCurrentDraft = draft.some(d => d.songId === s.id);
+        const estSec = getSongEstimatedSec(s);
+
+        html += `
+          <button onclick="handlePickRepertoireSong('${s.id}')" class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2.5 ${playedSet ? 'bg-stage-card/50 border-zinc-800/80 opacity-65' : 'bg-stage-card border-stage-border hover:border-cyan-500/60 active:scale-[0.99]'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-1 rounded-lg bg-zinc-800 font-mono text-xs font-black text-cyan-300 shrink-0">${escapeHtml(s.number)}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate ${playedSet ? 'line-through text-zinc-400' : 'text-white'}">${escapeHtml(s.title)}</div>
+                <div class="text-xs text-zinc-400 truncate">${escapeHtml(s.artist || '')} • ${formatDuration(estSec)}</div>
+              </div>
+            </div>
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${playedSet ? `<span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-amber-300 font-bold">Odehráno (Set ${playedSet})</span>` : ''}
+              ${inCurrentDraft ? `<span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">V setu</span>` : ''}
+              <span class="w-7 h-7 rounded-lg bg-stage-elevated text-cyan-400 flex items-center justify-center font-black">+</span>
+            </div>
+          </button>
+        `;
+      }
+      html += `</div>`;
+
+      container.innerHTML = html;
+    }
+
+    function updateEditorSearch(val) {
+      state.editor.searchQuery = val;
+      renderEditorTab();
+      const inp = document.getElementById('editor-search-input');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(val.length, val.length);
+      }
+    }
+
+    function toggleEditorHidePlayed(checked) {
+      state.editor.hidePlayed = Boolean(checked);
+      saveState();
+      renderEditorTab();
+    }
+
+    function clearEditorDraft() {
+      state.editor.draftItems = [];
+      saveState();
+      renderEditorTab();
+    }
+
+    function moveDraftItem(idx, delta) {
+      const draft = state.editor.draftItems;
+      const target = idx + delta;
+      if (target < 0 || target >= draft.length) return;
+      const tmp = draft[idx];
+      draft[idx] = draft[target];
+      draft[target] = tmp;
+      saveState();
+      renderEditorTab();
+    }
+
+    function removeDraftItem(idx) {
+      state.editor.draftItems.splice(idx, 1);
+      saveState();
+      renderEditorTab();
+    }
+
+    function findSongConflictInSession(session, songId, songTitle) {
+      if (!session) return null;
+      const normTitle = (songTitle || '').trim().toLowerCase();
+
+      for (const cs of (session.completedSets || [])) {
+        if ((cs.items || []).some(it => (songId && it.songId === songId) || (it.title || '').trim().toLowerCase() === normTitle)) {
+          return { location: 'completed', setNumber: cs.setNumber };
+        }
+      }
+      for (const ps of (session.plannedSets || [])) {
+        if (ps.setNumber === state.editor.targetSetNumber) continue;
+        if ((ps.items || []).some(it => (songId && it.songId === songId) || (it.title || '').trim().toLowerCase() === normTitle)) {
+          return { location: 'planned', setNumber: ps.setNumber };
+        }
+      }
+      if ((state.editor.draftItems || []).some(it => (songId && it.songId === songId) || (it.title || '').trim().toLowerCase() === normTitle)) {
+        return { location: 'draft', setNumber: state.editor.targetSetNumber || state.live.setNumber };
+      }
+      return null;
+    }
+
+    function handlePickRepertoireSong(songId) {
+      const song = getBandSongs().find(s => s.id === songId);
+      if (!song) return;
+      const targetSess = state.sessions.find(s => s.id === state.editor.targetSessionId) || getActiveSession();
+      const conflict = findSongConflictInSession(targetSess, song.id, song.title);
+
+      if (conflict) {
+        const canMove = conflict.location === 'planned';
+        openModal('Upozornění na duplicitu písně', `
+          <p class="text-sm text-zinc-200">
+            Píseň <strong>${escapeHtml(song.title)}</strong> už je zařazena v <strong>Setu č. ${conflict.setNumber}</strong>${conflict.location === 'completed' ? ' (již odehráno)' : ''}. Co chceš udělat?
+          </p>
+          <div class="space-y-2 pt-2">
+            <button onclick="resolveDuplicateSong('${song.id}', 'duplicate', ${conflict.setNumber})" class="w-full btn-touch rounded-xl bg-cyan-500 text-black font-extrabold text-sm">
+              1. Zduplikovat (přidat i sem)
+            </button>
+            ${canMove ? `
+              <button onclick="resolveDuplicateSong('${song.id}', 'move', ${conflict.setNumber})" class="w-full btn-touch rounded-xl bg-amber-400 text-black font-extrabold text-sm">
+                2. Přesunout (vložit sem a z Setu č. ${conflict.setNumber} smazat)
+              </button>
+            ` : ''}
+            <button onclick="closeModal()" class="w-full btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold text-sm">
+              ${canMove ? '3.' : '2.'} Nepřidávat (zrušit)
+            </button>
+          </div>
+        `);
+        return;
+      }
+
+      addSongToEditorDraft(song);
+    }
+
+    function resolveDuplicateSong(songId, mode, sourceSetNumber) {
+      const song = getBandSongs().find(s => s.id === songId);
+      if (!song) {
+        closeModal();
+        return;
+      }
+      if (mode === 'move') {
+        const targetSess = state.sessions.find(s => s.id === state.editor.targetSessionId) || getActiveSession();
+        if (targetSess && Array.isArray(targetSess.plannedSets)) {
+          const srcSet = targetSess.plannedSets.find(s => s.setNumber === sourceSetNumber);
+          if (srcSet) {
+            srcSet.items = (srcSet.items || []).filter(it => it.songId !== songId && it.title !== song.title);
+          }
+        }
+      }
+      closeModal();
+      addSongToEditorDraft(song);
+    }
+
+    function addSongToEditorDraft(song) {
+      state.editor.draftItems.push({
+        uid: uid('item'),
+        songId: song.id,
+        number: song.number,
+        title: song.title,
+        artist: song.artist || '',
+        custom: false,
+        note: song.note || '',
+        durationSec: getSongEstimatedSec(song)
+      });
+      saveState();
+      renderEditorTab();
+    }
+
+    function openCustomSongModal() {
+      openModal('Přidat Custom písničku', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Název písně *</label>
+            <input id="custom-song-title" type="text" placeholder="Např. Narozky / Přání pro nevěstu" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Interpret (volitelné)</label>
+            <input id="custom-song-artist" type="text" placeholder="Např. Improvizace" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Poznámka k aranži (volitelné)</label>
+            <input id="custom-song-note" type="text" placeholder="Např. Od G dur, 2 sloky" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="submitCustomSongToDraft()" class="flex-1 btn-touch rounded-xl bg-amber-400 text-black font-extrabold">Přidat do setu</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitCustomSongToDraft() {
+      const title = (document.getElementById('custom-song-title')?.value || '').trim();
+      const artist = (document.getElementById('custom-song-artist')?.value || '').trim();
+      const note = (document.getElementById('custom-song-note')?.value || '').trim();
+      if (!title) {
+        showToast('Zadej název vlastní písně.', 'warning');
+        return;
+      }
+      state.editor.draftItems.push({
+        uid: uid('item'),
+        songId: null,
+        number: 'CUSTOM',
+        title,
+        artist,
+        custom: true,
+        note,
+        durationSec: 210
+      });
+      saveState();
+      closeModal();
+      renderEditorTab();
+      showToast(`Custom píseň "${title}" přidána.`, 'success');
+    }
+
+    function confirmPublishSetStep1() {
+      const count = (state.editor.draftItems || []).length;
+      if (count === 0) {
+        showToast('Vyber alespoň jednu píseň.', 'warning');
+        return;
+      }
+      openModal(`Zveřejnit Set č. ${state.live.setNumber}?`, `
+        <div class="space-y-3">
+          <p class="text-sm text-zinc-200">
+            Opravdu chceš odeslat <strong>Set č. ${state.live.setNumber}</strong> (${count} písní) na displeje celé kapely?
+          </p>
+          <p class="text-xs text-zinc-400">Obrazovka „Připravuje se další set“ u všech hráčů zmizí a zobrazí se jim tento setlist.</p>
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Ještě upravit</button>
+            <button onclick="publishDraftSetToLive()" class="flex-1 btn-touch rounded-xl bg-emerald-500 text-black font-black">Ano, zveřejnit kapele</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function publishDraftSetToLive() {
+      const items = JSON.parse(JSON.stringify(state.editor.draftItems || [])).map(it => ({
+        ...it,
+        status: 'PENDING',
+        actualDurationSec: 0,
+        startedAt: null,
+        endedAt: null
+      }));
+
+      state.live.items = items;
+      state.live.currentIndex = 0;
+      state.live.status = 'READY';
+      state.live.viewingPastSetNumber = null;
+      state.editor.draftItems = [];
+      state.activeTab = 'stage';
+
+      recordStageAction();
+      closeModal();
+      renderAll();
+      showToast(`Set č. ${state.live.setNumber} zveřejněn celé kapele!`, 'success');
+    }
+
+    function saveFuturePlannedSet() {
+      const targetSess = state.sessions.find(s => s.id === state.editor.targetSessionId);
+      if (!targetSess) return;
+      const setNum = state.editor.targetSetNumber || 1;
+      if (!Array.isArray(targetSess.plannedSets)) targetSess.plannedSets = [];
+      const existingIdx = targetSess.plannedSets.findIndex(s => s.setNumber === setNum);
+      const setRecord = {
+        setNumber: setNum,
+        items: JSON.parse(JSON.stringify(state.editor.draftItems || []))
+      };
+      if (existingIdx >= 0) targetSess.plannedSets[existingIdx] = setRecord;
+      else targetSess.plannedSets.push(setRecord);
+
+      state.editor.draftItems = [];
+      state.activeTab = 'sessions';
+      recordStageAction();
+      renderAll();
+      showToast(`Set č. ${setNum} uložen k plánované akci "${targetSess.name}".`, 'success');
+    }
+
+    // =========================================================================
+    // 11. SESSIONS, HISTORY & REPERTOIRE / MULTI-BAND MANAGEMENT
+    // =========================================================================
+    function renderSessionsTab() {
+      const container = document.getElementById('tab-sessions');
+      if (!container) return;
+
+      const subTab = state.sessionsSubTab || 'sessions';
+
+      let html = `
+        <div class="flex items-center justify-between gap-2 bg-stage-card border border-stage-border rounded-2xl p-2">
+          <div class="grid grid-cols-2 gap-1.5 flex-1">
+            <button onclick="switchSessionsSubTab('sessions')" class="py-2 rounded-xl text-xs font-extrabold transition ${subTab === 'sessions' ? 'bg-cyan-500 text-black' : 'text-zinc-300 hover:bg-stage-elevated'}">
+              📅 Sessions &amp; Historie
+            </button>
+            <button onclick="switchSessionsSubTab('repertoire')" class="py-2 rounded-xl text-xs font-extrabold transition ${subTab === 'repertoire' ? 'bg-cyan-500 text-black' : 'text-zinc-300 hover:bg-stage-elevated'}">
+              🎵 Repertoár (${getBandSongs().length})
+            </button>
+          </div>
+          ${isKapelnik() ? `
+            <button onclick="openApiAndQrModal()" class="px-3 py-2 rounded-xl bg-stage-elevated border border-stage-border text-xs font-extrabold text-amber-300 shrink-0">
+              ⚙ API &amp; QR
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      html += `
+        <div class="bg-stage-card border border-stage-border rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs text-zinc-400 shrink-0">Kapela:</span>
+            <select onchange="switchActiveBand(this.value)" class="bg-black border border-stage-border rounded-lg px-2.5 py-1.5 text-xs font-bold text-white truncate max-w-[175px]">
+              ${state.bands.map(b => `<option value="${escapeHtml(b.id)}" ${b.id === state.activeBandId ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}
+            </select>
+          </div>
+          ${isKapelnik() ? `
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="renameActiveBandModal()" title="Přejmenovat kapelu" class="px-2 py-1.5 rounded-lg bg-stage-elevated text-xs font-bold text-zinc-300">✎</button>
+              <button onclick="openBandManagerModal()" class="px-2.5 py-1.5 rounded-lg bg-stage-elevated text-xs font-bold text-cyan-300">+ Kapela</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      if (subTab === 'sessions') {
+        html += renderSessionsSubView();
+      } else {
+        html += renderRepertoireSubView();
+      }
+
+      container.innerHTML = html;
+    }
+
+    function switchSessionsSubTab(sub) {
+      state.sessionsSubTab = sub;
+      saveState();
+      renderSessionsTab();
+    }
+
+    function renderSessionsSubView() {
+      const sessions = getBandSessions().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      let html = `
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <h2 class="text-sm font-extrabold text-white">Akce a historie (${sessions.length})</h2>
+          ${isKapelnik() ? `<button onclick="openSessionFormModal()" class="px-3.5 py-2 rounded-xl bg-cyan-500 text-black font-extrabold text-xs">+ Nová session</button>` : ''}
+        </div>
+      `;
+
+      if (sessions.length === 0) {
+        html += `
+          <div class="bg-stage-card border border-stage-border rounded-2xl p-6 text-center text-xs text-zinc-400">
+            Zatím tu nejsou žádné akce. ${isKapelnik() ? 'Klikni na „+ Nová session“ a vytvoř dnešní koncert nebo plán dopředu.' : ''}
+          </div>
+        `;
+        return html;
+      }
+
+      html += `<div class="space-y-2.5">`;
+      for (const s of sessions) {
+        const isLive = s.id === state.activeSessionId && s.status === 'LIVE';
+        const completedCount = (s.completedSets || []).length;
+        const plannedCount = (s.plannedSets || []).length;
+
+        let statusBadge = `<span class="text-[10px] px-2 py-0.5 rounded font-extrabold bg-zinc-800 text-zinc-300">UKONČENO</span>`;
+        if (isLive) statusBadge = `<span class="text-[10px] px-2 py-0.5 rounded font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">● AKTIVNÍ LIVE</span>`;
+        else if (s.status === 'PLÁN') statusBadge = `<span class="text-[10px] px-2 py-0.5 rounded font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">NAPLÁNOVÁNO</span>`;
+
+        html += `
+          <div class="bg-stage-card border ${isLive ? 'border-emerald-500/60' : 'border-stage-border'} rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${statusBadge}
+                  <span class="text-xs text-zinc-400 font-mono">${escapeHtml(s.date || '')}</span>
+                </div>
+                <div class="font-extrabold text-base text-white mt-1">${escapeHtml(s.name)}</div>
+                ${s.location ? `<div class="text-xs text-zinc-400">📍 ${escapeHtml(s.location)}</div>` : ''}
+              </div>
+
+              ${isKapelnik() ? `
+                <button onclick="openSessionFormModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-stage-elevated border border-stage-border text-xs font-bold text-zinc-200 shrink-0">
+                  ⚙ Údaje
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="text-xs text-zinc-400 flex items-center gap-3">
+              <span>Odehrané sety: <strong class="text-white">${completedCount}</strong></span>
+              ${plannedCount > 0 ? `<span>Naplánované sety: <strong class="text-cyan-300">${plannedCount}</strong></span>` : ''}
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="openSessionDetailModal('${s.id}')" class="px-3 py-2 rounded-xl bg-stage-elevated text-slate-200 text-xs font-bold">
+                👁 Detail &amp; časy
+              </button>
+
+              ${isKapelnik() && s.status === 'PLÁN' ? `
+                <button onclick="openPlannedSessionSetEditor('${s.id}', ${(s.plannedSets || []).length + 1})" class="px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-xs font-bold">
+                  + Plánovat set
+                </button>
+                <button onclick="activateSession('${s.id}')" class="px-3 py-2 rounded-xl bg-emerald-500 text-black text-xs font-extrabold">
+                  ▶ Spustit LIVE
+                </button>
+              ` : ''}
+
+              ${isKapelnik() && isLive ? `
+                <button onclick="confirmEndActiveSession('${s.id}')" class="px-3 py-2 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-xs font-bold">
+                  ⏹ Ukončit session
+                </button>
+              ` : ''}
+
+              ${isKapelnik() && s.status === 'UKONČENO' ? `
+                <button onclick="reopenSession('${s.id}')" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
+                  ↻ Znovuotevřít
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+      html += `</div>`;
+      return html;
+    }
+
+    function openSessionFormModal(editSessionId = null) {
+      if (!isKapelnik()) return;
+      const existing = editSessionId ? state.sessions.find(s => s.id === editSessionId) : null;
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      openModal(existing ? 'Upravit údaje session' : 'Nová session (akce)', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Název akce *</label>
+            <input id="sess-form-name" type="text" value="${escapeHtml(existing ? existing.name : '')}" placeholder="Např. Svatba Novákovi / Ples hasičů" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Lokace / Místo</label>
+            <input id="sess-form-location" type="text" value="${escapeHtml(existing ? existing.location : '')}" placeholder="Např. KD Domažlice" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Datum akce</label>
+            <input id="sess-form-date" type="date" value="${escapeHtml(existing ? existing.date : todayStr)}" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          ${!existing ? `
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Režim spuštění</label>
+              <select id="sess-form-mode" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white">
+                <option value="LIVE">Spustit ihned jako dnešní LIVE akci (zresetuje sety)</option>
+                <option value="PLÁN">Uložit jako budoucí / plánovanou akci</option>
+              </select>
+            </div>
+          ` : ''}
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="saveSessionForm('${editSessionId || ''}')" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold">Uložit</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveSessionForm(editSessionId) {
+      const name = (document.getElementById('sess-form-name')?.value || '').trim();
+      const location = (document.getElementById('sess-form-location')?.value || '').trim();
+      const date = (document.getElementById('sess-form-date')?.value || new Date().toISOString().slice(0, 10)).trim();
+
+      if (!name) {
+        showToast('Zadej název akce.', 'warning');
+        return;
+      }
+
+      if (editSessionId) {
+        const sess = state.sessions.find(s => s.id === editSessionId);
+        if (sess) {
+          sess.name = name;
+          sess.location = location;
+          sess.date = date;
+          recordStageAction();
+          closeModal();
+          renderAll();
+          showToast('Údaje akce aktualizovány.', 'success');
+        }
+        return;
+      }
+
+      const mode = document.getElementById('sess-form-mode')?.value || 'LIVE';
+      const newSess = {
+        id: uid('sess'),
+        bandId: state.activeBandId,
+        name,
+        location,
+        date,
+        status: mode,
+        completedSets: [],
+        plannedSets: []
+      };
+
+      state.sessions.push(newSess);
+      if (mode === 'LIVE') {
+        activateSession(newSess.id, false);
+        closeModal();
+        showToast(`Nová LIVE session "${name}" spuštěna!`, 'success');
+      } else {
+        recordStageAction();
+        closeModal();
+        renderAll();
+        showToast(`Plánovaná akce "${name}" uložena.`, 'success');
+      }
+    }
+
+    function activateSession(sessionId, notify = true) {
+      if (!isKapelnik()) return;
+      for (const s of state.sessions) {
+        if (s.bandId === state.activeBandId && s.status === 'LIVE' && s.id !== sessionId) {
+          s.status = 'UKONČENO';
+        }
+      }
+      const target = state.sessions.find(s => s.id === sessionId);
+      if (!target) return;
+      target.status = 'LIVE';
+      state.activeSessionId = target.id;
+
+      const nextSetNum = (target.completedSets || []).length + 1;
+      state.live = {
+        setNumber: nextSetNum,
+        status: 'PREPARING',
+        items: [],
+        currentIndex: 0,
+        setStartedAt: null,
+        songStartedAt: null,
+        songPausedElapsedSec: 0,
+        isSongPaused: false,
+        pauseStartedAt: Date.now(),
+        lastPauseDurationSec: 0,
+        viewingPastSetNumber: null
+      };
+      state.editor.targetSessionId = target.id;
+      state.editor.targetSetNumber = nextSetNum;
+      state.editor.draftItems = [];
+      state.activeTab = 'stage';
+
+      recordStageAction();
+      scheduleNextPoll(12000);
+      renderAll();
+      if (notify) showToast(`Akce "${target.name}" je nyní AKTIVNÍ LIVE.`, 'success');
+    }
+
+    function confirmEndActiveSession(sessionId) {
+      openModal('Ukončit dnešní session?', `
+        <p class="text-sm text-zinc-200">Opravdu chceš ukončit tuto akci? Všechny odehrané sety zůstanou uložené v historii a půjdou kdykoli znovuotevřít.</p>
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+          <button onclick="closeModal(); endSession('${sessionId}');" class="flex-1 btn-touch rounded-xl bg-red-600 text-white font-extrabold">Ukončit akci</button>
+        </div>
+      `);
+    }
+
+    function endSession(sessionId) {
+      const sess = state.sessions.find(s => s.id === sessionId);
+      if (!sess) return;
+      sess.status = 'UKONČENO';
+      if (state.activeSessionId === sessionId) {
+        state.activeSessionId = null;
+        state.live.pauseStartedAt = null;
+      }
+      recordStageAction();
+      scheduleNextPoll(30000);
+      renderAll();
+      showToast(`Akce "${sess.name}" ukončena a archivována.`, 'info');
+    }
+
+    function reopenSession(sessionId) {
+      if (!isKapelnik()) return;
+      activateSession(sessionId, false);
+      showToast('Session znovuotevřena jako AKTIVNÍ LIVE.', 'success');
+    }
+
+    function openSessionDetailModal(sessionId) {
+      const sess = state.sessions.find(s => s.id === sessionId);
+      if (!sess) return;
+      const completed = sess.completedSets || [];
+      const planned = sess.plannedSets || [];
+
+      let html = `
+        <div class="space-y-3">
+          <div class="p-3 rounded-xl bg-stage-elevated border border-stage-border">
+            <div class="font-extrabold text-base text-white">${escapeHtml(sess.name)}</div>
+            <div class="text-xs text-zinc-400 mt-0.5">${escapeHtml(sess.date)} ${sess.location ? '• ' + escapeHtml(sess.location) : ''}</div>
+          </div>
+      `;
+
+      if (completed.length === 0 && planned.length === 0) {
+        html += `<p class="text-xs text-zinc-400 text-center py-4">V této session zatím nejsou žádné uložené sety.</p>`;
+      }
+
+      for (const cs of completed) {
+        html += `
+          <div class="border border-stage-border rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm text-emerald-400">Set č. ${cs.setNumber} (Odehráno)</span>
+              <span class="text-xs font-mono text-zinc-300 tabular-nums">Čas setu: ${formatDuration(cs.totalDurationSec)}</span>
+            </div>
+            <div class="space-y-1">
+              ${(cs.items || []).map((it, i) => `
+                <div class="flex items-center justify-between text-xs py-1 border-b border-zinc-800/70 last:border-0">
+                  <div class="truncate pr-2">
+                    <span class="text-zinc-500 mr-1">${i + 1}.</span>
+                    <span class="font-mono text-cyan-300 mr-1">[${escapeHtml(it.number)}]</span>
+                    <span class="text-white font-semibold">${escapeHtml(it.title)}</span>
+                  </div>
+                  <span class="font-mono text-zinc-400 shrink-0 tabular-nums">${it.status === 'SKIPPED' ? 'Přeskočeno' : formatDuration(it.actualDurationSec)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      for (const ps of planned) {
+        html += `
+          <div class="border border-cyan-500/40 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm text-cyan-300">Plánovaný Set č. ${ps.setNumber}</span>
+              ${isKapelnik() ? `<button onclick="closeModal(); openPlannedSessionSetEditor('${sess.id}', ${ps.setNumber});" class="text-xs font-bold text-amber-300">Upravit</button>` : ''}
+            </div>
+            <div class="space-y-1">
+              ${(ps.items || []).map((it, i) => `
+                <div class="text-xs text-zinc-300 truncate">${i + 1}. [${escapeHtml(it.number)}] ${escapeHtml(it.title)}</div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="flex gap-2 pt-2">
+          <button onclick="exportSessionHistoryCsv('${sess.id}')" class="flex-1 btn-touch rounded-xl bg-stage-elevated border border-stage-border text-cyan-300 font-bold text-xs">⬇ Exportovat CSV</button>
+          <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold text-xs">Zavřít</button>
+        </div>
+      </div>`;
+
+      openModal('Detail session a setlistů', html);
+    }
+
+    function exportSessionHistoryCsv(sessionId) {
+      const sess = state.sessions.find(s => s.id === sessionId);
+      if (!sess) return;
+      const headers = ['Band_ID', 'Session_ID', 'Datum', 'Nazev_Akce', 'Lokace', 'Stav_Session', 'Set_Cislo', 'Poradi', 'Cislo_Zpevnik', 'Nazev', 'Interpret', 'Custom', 'Stav_Pisen', 'Skutecna_Delka_Sek', 'Delka_Setu_Sek'];
+      const lines = [headers.join(';')];
+      for (const cs of (sess.completedSets || [])) {
+        (cs.items || []).forEach((it, idx) => {
+          lines.push([
+            sess.bandId, sess.id, sess.date, `"${(sess.name || '').replace(/"/g, '""')}"`,
+            `"${(sess.location || '').replace(/"/g, '""')}"`, sess.status,
+            cs.setNumber, idx + 1, `"${it.number}"`, `"${(it.title || '').replace(/"/g, '""')}"`,
+            `"${(it.artist || '').replace(/"/g, '""')}"`, it.custom ? 'ANO' : 'NE',
+            it.status, it.actualDurationSec || 0, cs.totalDurationSec || 0
+          ].join(';'));
+        });
+      }
+      downloadTextFile(`StageList_${sess.date}_${sess.name.replace(/[^a-zA-Z0-9]/g, '_')}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+    }
+
+    // =========================================================================
+    // 12. REPERTOIRE SUB-VIEW
+    // =========================================================================
+    function renderRepertoireSubView() {
+      const playlists = getBandPlaylists();
+      const activePl = getActivePlaylist();
+      const q = (state.repertoireUi.searchQuery || '').trim().toLowerCase();
+      const bulkMode = Boolean(state.repertoireUi.bulkMode);
+      const selectedSet = new Set(state.repertoireUi.selectedIds || []);
+
+      const songs = getBandSongs(activePl.id).filter(s =>
+        !q ||
+        String(s.number).toLowerCase().includes(q) ||
+        s.title.toLowerCase().includes(q) ||
+        (s.artist || '').toLowerCase().includes(q)
+      );
+
+      let html = `
+        <div class="bg-stage-card border border-stage-border rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs text-zinc-400 shrink-0">Playlist:</span>
+              <select onchange="switchActivePlaylist(this.value)" class="bg-black border border-stage-border rounded-lg px-2.5 py-1.5 text-xs font-bold text-white truncate max-w-[165px]">
+                ${playlists.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === activePl.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+              </select>
+            </div>
+            ${isKapelnik() ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="renameActivePlaylistModal()" title="Přejmenovat playlist" class="px-2 py-1.5 rounded-lg bg-stage-elevated text-xs font-bold text-zinc-300">✎</button>
+                <button onclick="openPlaylistManagerModal()" class="px-2.5 py-1.5 rounded-lg bg-stage-elevated text-xs font-bold text-cyan-300">+ Playlist</button>
+              </div>
+            ` : ''}
+          </div>
+
+          ${isKapelnik() ? `
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="openSongFormModal()" class="py-2 rounded-xl bg-cyan-500 text-black font-extrabold text-xs">+ Píseň</button>
+              <button onclick="openImportRepertoireModal()" class="py-2 rounded-xl bg-stage-elevated border border-stage-border text-slate-200 font-bold text-xs">⬆ Import</button>
+              <button onclick="exportRepertoireCsv()" class="py-2 rounded-xl bg-stage-elevated border border-stage-border text-slate-200 font-bold text-xs">⬇ Export</button>
+              <button onclick="toggleBulkEditMode()" class="py-2 rounded-xl border text-xs font-bold ${bulkMode ? 'bg-amber-400 text-black border-amber-400' : 'bg-stage-elevated border-stage-border text-zinc-200'}">Hromadně</button>
+            </div>
+          ` : ''}
+
+          ${bulkMode && isKapelnik() ? `
+            <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/40 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amber-300">Vybráno: ${selectedSet.size} skladeb</span>
+              <button onclick="bulkSoftDeleteSelected()" ${selectedSet.size === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-extrabold ${selectedSet.size === 0 ? 'opacity-40' : ''}">Skrýt vybrané</button>
+            </div>
+          ` : ''}
+
+          <input id="rep-tab-search-input" value="${escapeHtml(state.repertoireUi.searchQuery)}" oninput="updateRepertoireSearch(this.value)" type="text" placeholder="Hledat v repertoáru..." class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+        </div>
+
+        <div class="space-y-1.5">
+      `;
+
+      for (const s of songs) {
+        const isChecked = selectedSet.has(s.id);
+        html += `
+          <div class="p-3 rounded-xl bg-stage-card border border-stage-border flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${bulkMode && isKapelnik() ? `
+                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleBulkSongSelection('${s.id}')" class="w-4 h-4 rounded accent-amber-400 shrink-0" />
+              ` : ''}
+              <span class="px-2 py-0.5 rounded bg-zinc-800 font-mono text-xs font-black text-cyan-300 shrink-0">${escapeHtml(s.number)}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-white truncate">${escapeHtml(s.title)}</div>
+                <div class="text-xs text-zinc-400 truncate">
+                  ${escapeHtml(s.artist || '')} ${s.key ? `• ${escapeHtml(s.key)}` : ''} ${s.bpm ? `• ${s.bpm} BPM` : ''} • ${formatDuration(s.durationSec)}
+                </div>
+              </div>
+            </div>
+
+            ${isKapelnik() && !bulkMode ? `
+              <div class="shrink-0 flex items-center gap-1">
+                <button onclick="openSongFormModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-stage-elevated text-xs font-bold text-zinc-200">Upravit</button>
+                <button onclick="softDeleteSong('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 text-xs font-bold text-red-300">✕</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (songs.length === 0) {
+        html += `<div class="p-6 text-center text-xs text-zinc-400">Žádné skladby neodpovídají hledání.</div>`;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    function updateRepertoireSearch(val) {
+      state.repertoireUi.searchQuery = val;
+      renderSessionsTab();
+      const inp = document.getElementById('rep-tab-search-input');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(val.length, val.length);
+      }
+    }
+
+    function toggleBulkEditMode() {
+      state.repertoireUi.bulkMode = !state.repertoireUi.bulkMode;
+      state.repertoireUi.selectedIds = [];
+      renderSessionsTab();
+    }
+
+    function toggleBulkSongSelection(songId) {
+      const list = state.repertoireUi.selectedIds || [];
+      const idx = list.indexOf(songId);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(songId);
+      state.repertoireUi.selectedIds = list;
+      renderSessionsTab();
+    }
+
+    function bulkSoftDeleteSelected() {
+      const ids = state.repertoireUi.selectedIds || [];
+      if (ids.length === 0) return;
+      for (const id of ids) {
+        const song = state.songs.find(s => s.id === id);
+        if (song) {
+          song.active = false;
+          enqueueOperation({
+            type: 'SOFT_DELETE_SONG',
+            playlistId: song.playlistId,
+            songId: song.id
+          });
+        }
+      }
+      state.repertoireUi.selectedIds = [];
+      state.repertoireUi.bulkMode = false;
+      renderSessionsTab();
+      showToast(`Skryto ${ids.length} vybraných skladeb.`, 'info');
+    }
+
+    function switchActiveBand(bandId) {
+      state.activeBandId = bandId;
+      const pls = getBandPlaylists();
+      state.activePlaylistId = pls[0].id;
+      const bandSessions = getBandSessions();
+      const liveSess = bandSessions.find(s => s.status === 'LIVE');
+      state.activeSessionId = liveSess ? liveSess.id : null;
+      saveState();
+      renderAll();
+      pollServer(true);
+    }
+
+    function switchActivePlaylist(playlistId) {
+      state.activePlaylistId = playlistId;
+      saveState();
+      renderSessionsTab();
+    }
+
+    function openBandManagerModal() {
+      if (!isKapelnik()) return;
+      openModal('Nový profil kapely', `
+        <div class="space-y-3">
+          <p class="text-xs text-zinc-400">Každá kapela má v Google Tabulkách vlastní oddělené listy repertoáru, historie i přístupové klíče.</p>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Název kapely *</label>
+            <input id="new-band-name" type="text" placeholder="Např. Záskok – Blues & Rock" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="createNewBand()" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold">Vytvořit kapelu</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function createNewBand() {
+      const name = (document.getElementById('new-band-name')?.value || '').trim();
+      if (!name) {
+        showToast('Zadej název kapely.', 'warning');
+        return;
+      }
+      const newBandId = 'band-' + Date.now().toString(36);
+      state.bands.push({ id: newBandId, name });
+      state.playlists.push({ bandId: newBandId, id: 'default', name: 'Hlavní repertoár' });
+      state.activeBandId = newBandId;
+      state.activePlaylistId = 'default';
+      state.activeSessionId = null;
+
+      enqueueOperation({
+        type: 'CREATE_BAND',
+        newBandId,
+        newBandName: name,
+        readToken: state.apiConfig.readToken || ('rt-' + Math.random().toString(36).substring(2, 12)),
+        pinKapelnik: state.apiConfig.pinKapelnik,
+        pinFrontman: state.apiConfig.pinFrontman
+      });
+
+      closeModal();
+      renderAll();
+      showToast(`Profil kapely "${name}" vytvořen.`, 'success');
+    }
+
+    function renameActiveBandModal() {
+      if (!isKapelnik()) return;
+      const band = getActiveBand();
+      openModal('Přejmenovat kapelu', `
+        <div class="space-y-3">
+          <input id="rename-band-input" type="text" value="${escapeHtml(band.name)}" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="saveRenamedBand()" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold">Uložit</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveRenamedBand() {
+      const val = (document.getElementById('rename-band-input')?.value || '').trim();
+      if (!val) return;
+      const band = getActiveBand();
+      band.name = val;
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('Název kapely upraven.', 'success');
+    }
+
+    function openPlaylistManagerModal() {
+      if (!isKapelnik()) return;
+      openModal('Nový playlist kapely', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Název playlistu *</label>
+            <input id="new-playlist-name" type="text" placeholder="Např. Plesový repertoár / Acoustic" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="createNewPlaylist()" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold">Vytvořit playlist</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function createNewPlaylist() {
+      const name = (document.getElementById('new-playlist-name')?.value || '').trim();
+      if (!name) {
+        showToast('Zadej název playlistu.', 'warning');
+        return;
+      }
+      const plId = 'pl-' + Date.now().toString(36);
+      state.playlists.push({ bandId: state.activeBandId, id: plId, name });
+      state.activePlaylistId = plId;
+
+      enqueueOperation({
+        type: 'CREATE_PLAYLIST',
+        playlistId: plId,
+        nazevPlaylistu: name
+      });
+
+      closeModal();
+      renderSessionsTab();
+      showToast(`Playlist "${name}" vytvořen.`, 'success');
+    }
+
+    function renameActivePlaylistModal() {
+      if (!isKapelnik()) return;
+      const pl = getActivePlaylist();
+      openModal('Přejmenovat playlist', `
+        <div class="space-y-3">
+          <input id="rename-playlist-input" type="text" value="${escapeHtml(pl.name)}" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="saveRenamedPlaylist()" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold">Uložit</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveRenamedPlaylist() {
+      const val = (document.getElementById('rename-playlist-input')?.value || '').trim();
+      if (!val) return;
+      const pl = getActivePlaylist();
+      pl.name = val;
+      saveState();
+      closeModal();
+      renderSessionsTab();
+      showToast('Název playlistu upraven.', 'success');
+    }
+
+    function openSongFormModal(songId = null) {
+      if (!isKapelnik()) return;
+      const song = songId ? state.songs.find(s => s.id === songId) : null;
+      const estMin = song ? Math.floor((song.durationSec || 210) / 60) : 3;
+      const estSec = song ? (song.durationSec || 210) % 60 : 30;
+
+      openModal(song ? 'Upravit písničku' : 'Přidat novou písničku', `
+        <div class="space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Číslo zpěvníku *</label>
+              <input id="song-f-num" type="text" value="${escapeHtml(song ? song.number : '')}" placeholder="126" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white font-mono" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Název písně *</label>
+              <input id="song-f-title" type="text" value="${escapeHtml(song ? song.title : '')}" placeholder="Název skladby" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Interpret</label>
+            <input id="song-f-artist" type="text" value="${escapeHtml(song ? song.artist : '')}" placeholder="Interpret" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Tónina</label>
+              <input id="song-f-key" type="text" value="${escapeHtml(song ? song.key : '')}" placeholder="Am" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">BPM</label>
+              <input id="song-f-bpm" type="number" value="${escapeHtml(song ? song.bpm : '')}" placeholder="120" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Odhad (m:s)</label>
+              <div class="flex items-center gap-1">
+                <input id="song-f-min" type="number" min="0" max="59" value="${estMin}" class="w-full px-2 py-2.5 rounded-xl bg-black border border-stage-border text-white text-center" />
+                <span>:</span>
+                <input id="song-f-sec" type="number" min="0" max="59" value="${estSec}" class="w-full px-2 py-2.5 rounded-xl bg-black border border-stage-border text-white text-center" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Poznámka k aranži</label>
+            <input id="song-f-note" type="text" value="${escapeHtml(song ? song.note : '')}" placeholder="Např. Úvod jen basa a bicí" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white" />
+          </div>
+
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="saveSongForm('${songId || ''}')" class="flex-1 btn-touch rounded-xl bg-cyan-500 text-black font-extrabold">Uložit píseň</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveSongForm(songId) {
+      const number = (document.getElementById('song-f-num')?.value || '').trim();
+      const title = (document.getElementById('song-f-title')?.value || '').trim();
+      const artist = (document.getElementById('song-f-artist')?.value || '').trim();
+      const key = (document.getElementById('song-f-key')?.value || '').trim();
+      const bpm = document.getElementById('song-f-bpm')?.value || '';
+      const mins = Number(document.getElementById('song-f-min')?.value || 3);
+      const secs = Number(document.getElementById('song-f-sec')?.value || 30);
+      const note = (document.getElementById('song-f-note')?.value || '').trim();
+
+      if (!number || !title) {
+        showToast('Vyplň alespoň číslo ve zpěvníku a název písně.', 'warning');
+        return;
+      }
+
+      const activePl = getActivePlaylist();
+      const durationSec = Math.max(15, mins * 60 + secs);
+      let songObj;
+
+      if (songId) {
+        songObj = state.songs.find(s => s.id === songId);
+        if (songObj) {
+          songObj.number = number;
+          songObj.title = title;
+          songObj.artist = artist;
+          songObj.key = key;
+          songObj.bpm = bpm ? Number(bpm) : '';
+          songObj.durationSec = durationSec;
+          songObj.note = note;
+        }
+      } else {
+        songObj = {
+          id: uid('song'),
+          bandId: state.activeBandId,
+          playlistId: activePl.id,
+          number,
+          title,
+          artist,
+          key,
+          bpm: bpm ? Number(bpm) : '',
+          durationSec,
+          note,
+          genre: '',
+          active: true
+        };
+        state.songs.push(songObj);
+      }
+
+      enqueueOperation({
+        type: 'UPSERT_SONG',
+        playlistId: activePl.id,
+        song: songObj
+      });
+
+      closeModal();
+      renderSessionsTab();
+      showToast(`Píseň "${title}" uložena.`, 'success');
+    }
+
+    function softDeleteSong(songId) {
+      if (!isKapelnik()) return;
+      const song = state.songs.find(s => s.id === songId);
+      if (!song) return;
+      song.active = false;
+      enqueueOperation({
+        type: 'SOFT_DELETE_SONG',
+        playlistId: song.playlistId,
+        songId: song.id
+      });
+      renderSessionsTab();
+      showToast(`Píseň "${song.title}" skryta z repertoáru (historie zachována).`, 'info');
+    }
+
+    function exportRepertoireCsv() {
+      const activePl = getActivePlaylist();
+      const songs = getBandSongs(activePl.id);
+      const headers = ['Cislo_Zpevnik', 'Nazev', 'Interpret', 'Tonina', 'BPM', 'Odhad_Delka_Sek', 'Poznamka'];
+      const lines = [headers.join(';')];
+      for (const s of songs) {
+        lines.push([
+          `"${s.number}"`,
+          `"${(s.title || '').replace(/"/g, '""')}"`,
+          `"${(s.artist || '').replace(/"/g, '""')}"`,
+          `"${s.key || ''}"`,
+          s.bpm || '',
+          s.durationSec || 210,
+          `"${(s.note || '').replace(/"/g, '""')}"`
+        ].join(';'));
+      }
+      downloadTextFile(`StageList_Repertoar_${activePl.name.replace(/[^a-zA-Z0-9]/g, '_')}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+    }
+
+    function openImportRepertoireModal() {
+      if (!isKapelnik()) return;
+      openModal('Import repertoáru z CSV / Excelu', `
+        <div class="space-y-3">
+          <p class="text-xs text-zinc-300">Nahraj CSV soubor oddělený středníkem nebo čárkou se sloupci: <code class="text-cyan-300">Cislo_Zpevnik;Nazev;Interpret;Tonina;BPM;Odhad_Delka_Sek;Poznamka</code></p>
+          <button onclick="downloadCsvTemplate()" class="w-full py-2 rounded-xl bg-stage-elevated border border-stage-border text-xs font-bold text-cyan-300">⬇ Stáhnout vzorový CSV soubor</button>
+          <input id="csv-import-file" type="file" accept=".csv,.txt" class="w-full text-xs text-zinc-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-cyan-500 file:text-black file:font-bold" />
+          <div class="flex gap-2 pt-2">
+            <button onclick="closeModal()" class="flex-1 btn-touch rounded-xl bg-stage-elevated text-zinc-300 font-bold">Zrušit</button>
+            <button onclick="processRepertoireCsvImport()" class="flex-1 btn-touch rounded-xl bg-emerald-500 text-black font-extrabold">Importovat</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function downloadCsvTemplate() {
+      const sample = '\uFEFFCislo_Zpevnik;Nazev;Interpret;Tonina;BPM;Odhad_Delka_Sek;Poznamka\n201;Příklad písně;Kapela XYZ;G;120;210;Poznámka k aranži';
+      downloadTextFile('StageList_Vzor_Repertoaru.csv', sample, 'text/csv;charset=utf-8');
+    }
+
+    function processRepertoireCsvImport() {
+      const fileInput = document.getElementById('csv-import-file');
+      const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+      if (!file) {
+        showToast('Vyber prosím CSV soubor.', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const text = String(ev.target.result || '');
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) {
+          showToast('Soubor neobsahuje žádné řádky ke zpracování.', 'warning');
+          return;
+        }
+        const sep = lines[0].includes(';') ? ';' : ',';
+        const activePl = getActivePlaylist();
+        const importedSongs = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+          if (!cols[0] || !cols[1]) continue;
+          const songObj = {
+            id: uid('song'),
+            bandId: state.activeBandId,
+            playlistId: activePl.id,
+            number: cols[0],
+            title: cols[1],
+            artist: cols[2] || '',
+            key: cols[3] || '',
+            bpm: cols[4] ? Number(cols[4]) : '',
+            durationSec: cols[5] ? Number(cols[5]) : 210,
+            note: cols[6] || '',
+            genre: '',
+            active: true
+          };
+          state.songs.push(songObj);
+          importedSongs.push(songObj);
+        }
+
+        if (importedSongs.length > 0) {
+          enqueueOperation({
+            type: 'BULK_UPSERT_SONGS',
+            playlistId: activePl.id,
+            songs: importedSongs
+          });
+        }
+        closeModal();
+        renderSessionsTab();
+        showToast(`Importováno ${importedSongs.length} skladeb!`, 'success');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function downloadTextFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        a.remove();
+      }, 200);
+    }
+
+    // =========================================================================
+    // 13. API CONFIGURATION, SECURITY KEYS & QR CODE SHARING (KAPELNÍK)
+    // =========================================================================
+    function buildBandShareUrl() {
+      const base = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams();
+      params.set('band', state.activeBandId);
+      if (state.apiConfig.apiUrl) params.set('api', state.apiConfig.apiUrl);
+      if (state.apiConfig.readToken) params.set('rt', state.apiConfig.readToken);
+      return `${base}#${params.toString()}`;
+    }
+
+    function openApiAndQrModal() {
+      if (!isKapelnik()) return;
+      const shareUrl = buildBandShareUrl();
+      const qrSvg = MiniQR.renderToSvg(shareUrl, 210);
+      const pollSec = Math.round(getDesiredPollIntervalMs() / 1000);
+
+      openModal('Nastavení API, Zabezpečení & QR', `
+        <div class="space-y-4">
+          <div class="p-3.5 rounded-2xl bg-zinc-900 border border-stage-border text-center space-y-2.5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">QR kód pro kapelu (Role Hráč)</div>
+            ${qrSvg}
+            <p class="text-[11px] text-zinc-400">QR kód obsahuje pouze <strong>Read_Token</strong> pro bezpečné čtení na pódiu (PINy se v něm nepřenášejí).</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="copyShareUrl()" class="py-2 rounded-xl bg-cyan-500 text-black font-extrabold text-xs">📋 Kopírovat odkaz</button>
+              <button onclick="rotateReadToken()" class="py-2 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold text-xs">🔄 Nový QR klíč</button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-2 border-t border-stage-border">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Připojení k Google Apps Script</div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Web App URL (.../exec)</label>
+              <input id="cfg-api-url" type="url" value="${escapeHtml(state.apiConfig.apiUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Read_Token (čtecí klíč kapely)</label>
+              <input id="cfg-read-token" type="text" value="${escapeHtml(state.apiConfig.readToken)}" placeholder="Např. stagelist-read-2026" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white font-mono text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-zinc-400 mb-1">PIN Kapelník</label>
+                <input id="cfg-pin-kap" type="text" value="${escapeHtml(state.apiConfig.pinKapelnik)}" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white font-mono text-center" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-400 mb-1">PIN Frontman</label>
+                <input id="cfg-pin-front" type="text" value="${escapeHtml(state.apiConfig.pinFrontman)}" class="w-full px-3 py-2.5 rounded-xl bg-black border border-stage-border text-white font-mono text-center" />
+              </div>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="saveApiAndSecurityConfig()" class="flex-1 btn-touch rounded-xl bg-emerald-500 text-black font-extrabold text-xs">💾 Uložit &amp; Synchronizovat</button>
+              <button onclick="manualSyncNow()" class="px-4 btn-touch rounded-xl bg-stage-elevated border border-stage-border text-cyan-300 font-bold text-xs">↻ Sync teď</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-black/60 border border-stage-border space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-400">Nezhasínat displej (Wake Lock):</span>
+              <button onclick="toggleWakeLockSetting()" class="px-2.5 py-1 rounded-lg font-bold ${wakeLockEnabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-400'}">
+                ${wakeLockEnabled ? 'ZAPNUTO' : 'VYPNUTO'}
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-zinc-400">
+              <span>Adaptivní kontrola stavu:</span>
+              <span class="text-white font-mono">každých ${pollSec} s</span>
+            </div>
+            <div class="flex items-center justify-between text-zinc-400">
+              <span>Dnešní volání API / Fronta změn:</span>
+              <span class="text-white font-mono">${state.sync.dailyCallsCount} / ${state.syncQueue.length} čeká</span>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveApiAndSecurityConfig() {
+      const apiUrl = (document.getElementById('cfg-api-url')?.value || '').trim();
+      const readToken = (document.getElementById('cfg-read-token')?.value || '').trim();
+      const pinKap = (document.getElementById('cfg-pin-kap')?.value || '').trim();
+      const pinFront = (document.getElementById('cfg-pin-front')?.value || '').trim();
+
+      if (!pinKap || !pinFront) {
+        showToast('Oba PINy musí být vyplněné.', 'warning');
+        return;
+      }
+      if (pinKap === pinFront) {
+        showToast('PIN Kapelníka a PIN Frontmana nesmí být shodné!', 'error');
+        return;
+      }
+
+      state.apiConfig.apiUrl = apiUrl;
+      state.apiConfig.readToken = readToken || ('rt-' + Math.random().toString(36).substring(2, 12));
+      state.apiConfig.pinFrontman = pinFront;
+
+      if (apiUrl) {
+        enqueueOperation({
+          type: 'UPDATE_SECURITY',
+          security: {
+            readToken: state.apiConfig.readToken,
+            pinKapelnik: pinKap,
+            pinFrontman: pinFront
+          }
+        });
+      }
+
+      state.apiConfig.pinKapelnik = pinKap;
+      saveState();
+      openApiAndQrModal();
+      pollServer(true);
+      scheduleNextPoll();
+      showToast('Nastavení API a bezpečnosti uloženo.', 'success');
+    }
+
+    function rotateReadToken() {
+      const newRt = 'rt-' + Date.now().toString(36) + Math.random().toString(36).substring(2, 8);
+      state.apiConfig.readToken = newRt;
+      enqueueOperation({
+        type: 'UPDATE_SECURITY',
+        security: {
+          readToken: newRt,
+          pinKapelnik: state.apiConfig.pinKapelnik,
+          pinFrontman: state.apiConfig.pinFrontman
+        }
+      });
+      saveState();
+      openApiAndQrModal();
+      showToast('Vygenerován nový QR klíč – staré odkazy byly zneplatněny.', 'success');
+    }
+
+    function copyShareUrl() {
+      const url = buildBandShareUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('Odkaz pro kapelu zkopírován do schránky.', 'success');
+        }).catch(() => {
+          showToast('Zkopíruj odkaz z adresního řádku.', 'info');
+        });
+      }
+    }
+
+    function manualSyncNow() {
+      flushSyncQueue();
+      pollServer(true);
+      showToast('Spuštěna synchronizace se serverem...', 'info');
+    }
+
+    // =========================================================================
+    // 14. LIVE CLOCK TICKER & BOOTSTRAP
+    // =========================================================================
+    function startUiClockTicker() {
+      if (uiClockIntervalId) clearInterval(uiClockIntervalId);
+      uiClockIntervalId = setInterval(() => {
+        if (state.activeTab !== 'stage') return;
+        const timers = getLiveElapsedTimers();
+        const pauseEl = document.getElementById('live-pause-clock');
+        if (pauseEl) pauseEl.textContent = formatDuration(timers.pauseSec);
+
+        const mainClockEl = document.getElementById('live-main-clock');
+        if (mainClockEl) {
+          mainClockEl.textContent = state.live.status === 'LIVE'
+            ? formatDuration(timers.setSec)
+            : formatDuration(timers.pauseSec);
+        }
+
+        const songClockEl = document.getElementById('live-song-clock');
+        if (songClockEl && state.live.status === 'LIVE') {
+          songClockEl.textContent = formatDuration(timers.songSec);
+        }
+      }, 1000);
+    }
+
+    function renderAll() {
+      updateHeaderAndNav();
+      if (state.activeTab === 'stage') renderStageTab();
+      else if (state.activeTab === 'editor') renderEditorTab();
+      else if (state.activeTab === 'sessions') renderSessionsTab();
+    }
+
+    (function bootstrap() {
+      const fromQr = applyUrlHashBootstrap();
+      renderAll();
+      startUiClockTicker();
+      requestWakeLock();
+
+      if (isApiConfigured()) {
+        pollServer(true);
+        scheduleNextPoll();
+        if (fromQr) {
+          showToast('Připojeno ke kapele přes QR kód (režim Hráč).', 'success');
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
