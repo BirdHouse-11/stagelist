@@ -307,7 +307,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
       return {
         currentRole: 'player',
         activeTab: 'stage',
-        activeBandId: 'band-main',
+        activeBandId: 'TT-band',
         activeSessionId: null,
         editorMobilePane: 'repertoire',
         editorHidePlayed: true,
@@ -420,7 +420,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
         .map(function (p) {
           return {
             id: String(p.id),
-            bandId: String(p.bandId || s.activeBandId || 'band-main'),
+            bandId: String(p.bandId || s.activeBandId || 'TT-band'),
             name: String(p.name || 'Playlist'),
             sheetName: String(p.sheetName || ''),
             active: true
@@ -432,7 +432,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
         .map(function (song) {
           return {
             id: String(song.id),
-            bandId: String(song.bandId || s.activeBandId || 'band-main'),
+            bandId: String(song.bandId || s.activeBandId || 'TT-band'),
             playlistId: String(song.playlistId || 'default'),
             number: String(song.number || ''),
             title: String(song.title || ''),
@@ -449,7 +449,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
       s.sessions = s.sessions.map(function (sess) {
         const cloned = Object.assign({}, sess);
         cloned.id = String(cloned.id || uid('sess'));
-        cloned.bandId = String(cloned.bandId || s.activeBandId || 'band-main');
+        cloned.bandId = String(cloned.bandId || s.activeBandId || 'TT-band');
         cloned.name = String(cloned.name || 'Akce');
         cloned.location = String(cloned.location || '');
         cloned.date = String(cloned.date || getTodayDateStr());
@@ -490,7 +490,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
       }
 
       if (!s.activeBandId) {
-        s.activeBandId = s.bands.length ? s.bands[0].id : 'band-main';
+        s.activeBandId = s.bands.length ? s.bands[0].id : 'TT-band';
       }
 
       // Pokud role vyžaduje ověřený PIN a v paměti pro aktivní kapelu není, spadne bezpečně do Hráče
@@ -709,7 +709,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
 
     function getActiveBandIdSafe() {
       const b = getActiveBand();
-      return b ? b.id : (state.activeBandId || 'band-main');
+      return b ? b.id : (state.activeBandId || 'TT-band');
     }
 
     function getBandReadToken(bandId) {
