@@ -1274,7 +1274,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
       return cloned;
     }
 
-    function mergeFullServerPayload(data) {
+function mergeFullServerPayload(data) {
       const bid = String(data.bandId || getActiveBandIdSafe());
 
       if (Array.isArray(data.bands) && data.bands.length) {
@@ -1327,35 +1327,109 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
       }
 
       const meta = getBandSyncMeta(bid);
-      if (data.liveState && typeof data.liveState === 'object') {
-        const incomingSessions = Array.isArray(data.liveState.sessions)
-          ? data.liveState.sessions.map(normalizeSetSessionsSafe)
-          : [];
-        const existingMap = {};
-        for (let i = 0; i < incomingSessions.length; i++) {
-          existingMap[incomingSessions[i].id] = true;
-        }
-        const closedSessions = Array.isArray(data.history)
-          ? reconstructClosedSessionsFromHistory(bid, data.history, existingMap)
-          : [];
+      const serverVer = Number(data.serverVersionTimestamp || 0);
+      const pendingLive = state.syncQueue.find(function (op) {
+        return op.bandId === bid && op.type === 'LIVE_STATE';
+      });
+      const keepLocalPendingLive = Boolean(pendingLive && Number(pendingLive.versionTimestamp || 0) >= serverVer);
 
-        const otherSessions = state.sessions.filter(function (s) { return s.bandId !== bid; });
-        state.sessions = otherSessions.concat(incomingSessions).concat(closedSessions);
+      if (!keepLocalPendingLive) {
+        if (data.liveState && typeof data.liveState === 'object') {
+          const incomingSessions = Array.isArray(data.liveState.sessions)
+            ? data.liveState.sessions.map(normalizeSetSessionsSafe)
+            : [];
+          const existingMap = {};
+          for (let i = 0; i < incomingSessions.length; i++) {
+            existingMap[incomingSessions[i].id] = true;
+          }
+          const closedSessions = Array.isArray(data.history)
+            ? reconstructClosedSessionsFromHistory(bid, data.history, existingMap)
+            : [];
 
-        if (state.activeBandId === bid) {
-          state.activeSessionId = data.liveState.activeSessionId || null;
+          const otherSessions = state.sessions.filter(function (s) { return s.bandId !== bid; });
+          state.sessions = otherSessions.concat(incomingSessions).concat(closedSessions);
+
+          if (state.activeBandId === bid) {
+            state.activeSessionId = data.liveState.activeSessionId || null;
+          }
+        } else if (Array.isArray(data.history)) {
+          const closedOnly = reconstructClosedSessionsFromHistory(bid, data.history, {});
+          const otherSessions = state.sessions.filter(function (s) { return s.bandId !== bid; });
+          state.sessions = otherSessions.concat(closedOnly);
+          if (state.activeBandId === bid) {
+            state.activeSessionId = null;
+          }
         }
-      } else if (Array.isArray(data.history)) {
-        const closedOnly = reconstructClosedSessionsFromHistory(bid, data.history, {});
-        const otherSessions = state.sessions.filter(function (s) { return s.bandId !== bid; });
-        state.sessions = otherSessions.concat(closedOnly);
-        if (state.activeBandId === bid) {
-          state.activeSessionId = null;
+        meta.versionTimestamp = serverVer;
+        meta.lastActionId = String(data.lastActionId || '');
+      }
+    }
+
+    function xhrFallbackRequest_(url, options) {
+      return new Promise(function (resolve, reject) {
+        try {
+          const xhr = new XMLHttpRequest();
+          const method = (options && options.method) ? options.method : 'GET';
+          xhr.open(method, url, true);
+          xhr.withCredentials = false;
+          xhr.timeout = 20000;
+          if (method === 'POST') {
+            xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+          }
+          xhr.onload = function () {
+            resolve(xhr.responseText || '');
+          };
+          xhr.onerror = function () {
+            reject(new Error('Síťová chyba spojení (XHR).'));
+          };
+          xhr.ontimeout = function () {
+            reject(new Error('Vypršel časový limit požadavku.'));
+          };
+          xhr.send(options && options.body ? options.body : null);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function safeFetchJson_(url, options) {
+      const fetchOpts = Object.assign({
+        redirect: 'follow',
+        credentials: 'omit',
+        cache: 'no-store'
+      }, options || {});
+
+      let rawText = '';
+      let lastNetErr = null;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(url, fetchOpts);
+          rawText = await res.text();
+          lastNetErr = null;
+          break;
+        } catch (err) {
+          lastNetErr = err;
+          if (document.hidden) throw err;
+          await new Promise(function (r) { setTimeout(r, 350); });
         }
       }
 
-      meta.versionTimestamp = Number(data.serverVersionTimestamp || 0);
-      meta.lastActionId = String(data.lastActionId || '');
+      if (lastNetErr) {
+        rawText = await xhrFallbackRequest_(url, fetchOpts);
+      }
+
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) {
+        throw new Error('Server vrátil prázdnou odpověď.');
+      }
+      if (trimmed.charAt(0) === '<') {
+        const titleMatch = trimmed.match(/<title[^>]*>([^<]+)<\/title>/i);
+        const titleInfo = titleMatch ? (' (' + titleMatch[1].trim() + ')') : '';
+        throw new Error('Server vrátil HTML stránku místo dat' + titleInfo + '. Zkontroluj oprávnění Web App nebo síťový firewall.');
+      }
+
+      return JSON.parse(trimmed);
     }
 
     async function fetchPollFromServer(fullLoad, silent) {
@@ -1384,12 +1458,7 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
           'full=' + (fullLoad ? '1' : '0')
         ].join('&');
         const sep = urlBase.indexOf('?') === -1 ? '?' : '&';
-        const res = await fetch(urlBase + sep + query, {
-          method: 'GET',
-          redirect: 'follow'
-        });
-
-        const data = await res.json();
+        const data = await safeFetchJson_(urlBase + sep + query, { method: 'GET' });
         state.syncStats.lastPollDurationMs = Date.now() - startedAt;
 
         if (!data || !data.ok) {
@@ -1429,6 +1498,9 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
         }
         return { ok: true, changed: changed };
       } catch (err) {
+        if (document.hidden) {
+          return { ok: false, aborted: true };
+        }
         state.syncStats.lastError = err.message || 'Chyba spojení se serverem.';
         if (String(err.message || '').toLowerCase().indexOf('quota') !== -1) {
           state.syncStats.quotaFallbackUntil = Date.now() + 120000;
@@ -1460,9 +1532,8 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
       }
 
       bumpQuotaUsage(1);
-      const res = await fetch(urlBase, {
+      const data = await safeFetchJson_(urlBase, {
         method: 'POST',
-        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'verifyRolePin',
@@ -1474,19 +1545,19 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
         })
       });
 
-      const data = await res.json();
       if (!data || !data.ok) {
         return data || { ok: false, code: 500, error: 'Neplatná odpověď serveru.' };
       }
 
-      if (!state.verifiedPins[bid]) state.verifiedPins[bid] = {};
-      state.verifiedPins[bid][role] = String(pin);
+      const resolvedBandId = String(data.bandId || bid);
+      if (!state.verifiedPins[resolvedBandId]) state.verifiedPins[resolvedBandId] = {};
+      state.verifiedPins[resolvedBandId][role] = String(pin);
 
       if (role === 'kapelnik' && data.security) {
         if (data.security.readToken) {
-          state.bandTokens[bid] = String(data.security.readToken);
+          state.bandTokens[resolvedBandId] = String(data.security.readToken);
         }
-        state.bandSecurityCache[bid] = data.security;
+        state.bandSecurityCache[resolvedBandId] = data.security;
       }
       if (Array.isArray(data.bands) && data.bands.length) {
         state.bands = data.bands.map(function (b) {
@@ -1511,11 +1582,9 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
 
       bumpQuotaUsage(1);
       const sep = urlBase.indexOf('?') === -1 ? '?' : '&';
-      const res = await fetch(urlBase + sep + 'action=ping&appPin=' + encodeURIComponent(appPin), {
-        method: 'GET',
-        redirect: 'follow'
+      return await safeFetchJson_(urlBase + sep + 'action=ping&appPin=' + encodeURIComponent(appPin), {
+        method: 'GET'
       });
-      return await res.json();
     }
 
     async function flushSyncQueue(manualTrigger) {
@@ -1539,7 +1608,6 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
 
       isSyncInFlight = true;
       try {
-        // Seskupení fronty podle kapely, aby každá dávka šla se správným Band_ID a Read_Token
         while (state.syncQueue.length > 0) {
           const targetBandId = state.syncQueue[0].bandId || getActiveBandIdSafe();
           const rt = getBandReadToken(targetBandId);
@@ -1557,9 +1625,8 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
           if (!batchOps.length) break;
 
           bumpQuotaUsage(1);
-          const res = await fetch(urlBase, {
+          const data = await safeFetchJson_(urlBase, {
             method: 'POST',
-            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'batchSync',
@@ -1572,7 +1639,6 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
             })
           });
 
-          const data = await res.json();
           if (!data || !data.ok) {
             const code = data ? data.code : 500;
             const errCode = data ? data.errorCode : '';
@@ -1618,10 +1684,12 @@ const STORAGE_KEY = 'stagelist_pro_v5_state';
           renderAllPreservingScroll();
         }
       } catch (err) {
-        state.syncStats.lastError = err.message || 'Výpadek spojení při odesílání fronty.';
-        saveState(state, false);
-        if (manualTrigger) {
-          showToast('Odeslání fronty selhalo, změny zůstávají uloženy lokálně.', 'error');
+        if (!document.hidden) {
+          state.syncStats.lastError = err.message || 'Výpadek spojení při odesílání fronty.';
+          saveState(state, false);
+          if (manualTrigger) {
+            showToast('Odeslání fronty selhalo, změny zůstávají uloženy lokálně.', 'error');
+          }
         }
       } finally {
         isSyncInFlight = false;
