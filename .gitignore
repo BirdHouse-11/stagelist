@@ -1,0 +1,7 @@
+seed.local.sql
+.dev.vars
+.wrangler/
+zadani.md
+plan*.md
+node_modules/
+.DS_Store
